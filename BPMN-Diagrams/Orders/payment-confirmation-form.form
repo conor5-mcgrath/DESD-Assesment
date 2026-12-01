@@ -9,7 +9,7 @@
   "id": "payment-confirmation-form",
   "components": [
     {
-      "text": "# Payment processed\n\n##Transaction details\n\nPayment status: **{{paymentStatus}}**\n\nOrder reference: **{{orderId}}**\n\nPayment transaction: **{{transactionId}}**\n\nAmount paid: **{{currency}} {{orderTotal}}**\n\nCard ending: **{{cardLast4}}**",
+      "text": "# Payment processed\n\n## Transaction details\n\nPayment status: **{{paymentStatus}}**\n\nOrder reference: **{{orderId}}**\n\nPayment transaction: **{{transactionId}}**\n\nAmount paid: **{{currency}} {{orderTotal}}**",
       "type": "text",
       "layout": {
         "row": "Row_1",

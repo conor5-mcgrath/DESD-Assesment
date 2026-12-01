@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:ns1="modeler" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:ns0="xmlns" id="bpmn_copilot_Definition_id" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Web Modeler" exporterVersion="64767e4" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0" ns0:modeler="http://camunda.org/schema/modeler/1.0" ns1:executionPlatform="Camunda Cloud" ns1:executionPlatformVersion="8.6">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:ns1="modeler" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:ns0="xmlns" id="bpmn_copilot_Definition_id" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Web Modeler" exporterVersion="1921008" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0" ns0:modeler="http://camunda.org/schema/modeler/1.0" ns1:executionPlatform="Camunda Cloud" ns1:executionPlatformVersion="8.6">
   <bpmn:error id="Error_PaymentFailed" name="PaymentFailedError" errorCode="PAYMENT_FAILED" />
   <bpmn:message id="Message_0i1t7nc" name="ProductAddedToBasket" />
   <bpmn:message id="Message_ReturnToSearching" name="ReturnToProductSearching">
@@ -46,8 +46,8 @@
   <bpmn:collaboration id="Collaboration_0byg98s" name="Order management">
     <bpmn:participant id="Participant_0u9dj7b" name="Digital marketplace" processRef="Process_MarketplaceCheckout" />
     <bpmn:participant id="Participant_0x7plfr" name="External Payment System" processRef="Process_0t5wapm" />
-    <bpmn:messageFlow id="Flow_0nd93ls" name="Card details + amount" sourceRef="Event_10lfm8s" targetRef="StartEvent_PaymentRequest" />
     <bpmn:messageFlow id="Flow_009rdxy" name="Payment result" sourceRef="EndEvent_PaymentResponse" targetRef="Event_1fr5wwa" />
+    <bpmn:messageFlow id="Flow_0nd93ls" sourceRef="Event_10lfm8s" targetRef="StartEvent_PaymentRequest" />
   </bpmn:collaboration>
   <bpmn:process id="Process_MarketplaceCheckout" name="E-commerce Checkout Process" processType="None" isClosed="false" isExecutable="true">
     <bpmn:laneSet id="LaneSet_1xrff5d">
@@ -58,16 +58,15 @@
         <bpmn:flowNodeRef>Gateway_1cndptk</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Event_1ydq2xh</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Event_1ydn6bo</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Event_1qhiytk</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Event_1h0ryb3</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Event_09f9ah9</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_10qfzg8</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_1n1v73m</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_14gtexw</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Event_10lfm8s</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_PaymentConfirm</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_1fr2r5e</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_PaymentConfirm</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Event_Timeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_09f9ah9</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_10lfm8s</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_0r56zmn" name="Marketplace System">
         <bpmn:flowNodeRef>Activity_1k46fw7</bpmn:flowNodeRef>
@@ -82,14 +81,12 @@
         <bpmn:flowNodeRef>Gateway_StockCheckOK</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_StockDecision</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndEvent_OutOfStock</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>EndEvent_SystemError</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_1nedxa6</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_1c6dr86</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_1b9p2ih</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_1bsawo1</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_ReservedOK</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_0mj5ry1</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Event_1fr5wwa</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_0xoezft</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_1ib9c7t</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_1qvr40h</bpmn:flowNodeRef>
@@ -101,6 +98,9 @@
         <bpmn:flowNodeRef>Task_SendConfirmation</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_1v76hqf</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndEvent_OrderComplete</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_1kvinvs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_SystemError</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_1fr5wwa</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:userTask id="adjust_quantity" name="Adjust quantity">
@@ -216,11 +216,6 @@
     <bpmn:endEvent id="Event_1ydn6bo" name="Returned to searching">
       <bpmn:incoming>Flow_122hjsf</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:intermediateThrowEvent id="Event_1qhiytk" name="Start checkout">
-      <bpmn:documentation>Customer proceeds to checkout. The flow continues directly into Retrieve Basket from Database (customer and system are in the same pool, so no message is sent between them).</bpmn:documentation>
-      <bpmn:incoming>Flow_0qotl72</bpmn:incoming>
-      <bpmn:outgoing>Flow_0ajodlc</bpmn:outgoing>
-    </bpmn:intermediateThrowEvent>
     <bpmn:startEvent id="Event_1h0ryb3" name="Product added to basket">
       <bpmn:documentation>Process start. The rest of the process also needs the start variables customerId (string), customerEmail (string) and currency (default GBP), previously supplied by the Place order clicked start event. The basket itself is retrieved from the orders database by Retrieve Basket.</bpmn:documentation>
       <bpmn:extensionElements>
@@ -256,7 +251,7 @@
     <bpmn:sequenceFlow id="Flow_00hnnu0" name="Continue shopping" sourceRef="Gateway_1cndptk" targetRef="Event_1ydq2xh">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=customerChoice = "continue"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_0qotl72" name="Checkout" sourceRef="Gateway_1cndptk" targetRef="Event_1qhiytk">
+    <bpmn:sequenceFlow id="Flow_0qotl72" name="Checkout" sourceRef="Gateway_1cndptk" targetRef="Task_RetrieveBasket">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=customerChoice = "checkout"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_122hjsf" sourceRef="Event_1ydq2xh" targetRef="Event_1ydn6bo" />
@@ -281,7 +276,7 @@
           <zeebe:output source="=if is defined(errorMessage) then errorMessage else null" target="errorMessage" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_0ajodlc</bpmn:incoming>
+      <bpmn:incoming>Flow_0qotl72</bpmn:incoming>
       <bpmn:outgoing>Flow_BasketToGateway</bpmn:outgoing>
       <bpmn:property id="Property_1sou7za" name="__targetRef_placeholder" />
       <bpmn:dataInputAssociation id="DataInputAssociation_Orders">
@@ -334,21 +329,6 @@
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_0014g6w</bpmn:incoming>
       <bpmn:messageEventDefinition id="MessageEventDefinition_OutOfStock" messageRef="Message_OutOfStockNotice" />
-    </bpmn:endEvent>
-    <bpmn:endEvent id="EndEvent_SystemError" name="System error">
-      <bpmn:documentation>Reached when a task reports a status other than SUCCESS before payment (basket could not be read, stock check failed, or stock could not be reserved). Customer is told something went wrong and asked to try again; errorMessage carries the technical reason for support/logging.</bpmn:documentation>
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="notify-customer-system-error" />
-        <zeebe:ioMapping>
-          <zeebe:input source="=customerId" target="customerId" />
-          <zeebe:input source="=customerEmail" target="customerEmail" />
-          <zeebe:input source="=if is defined(errorMessage) then errorMessage else null" target="errorMessage" />
-        </zeebe:ioMapping>
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_BasketNo</bpmn:incoming>
-      <bpmn:incoming>Flow_StockCheckNo</bpmn:incoming>
-      <bpmn:incoming>Flow_ReservedNo</bpmn:incoming>
-      <bpmn:messageEventDefinition id="MessageEventDefinition_SystemError" messageRef="Message_SystemErrorNotice" />
     </bpmn:endEvent>
     <bpmn:parallelGateway id="Gateway_1nedxa6">
       <bpmn:incoming>Flow_0yntuct</bpmn:incoming>
@@ -426,7 +406,6 @@
         </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_0365h83</bpmn:incoming>
-      <bpmn:incoming>Flow_PaymentRetry</bpmn:incoming>
       <bpmn:outgoing>Flow_1vs0fei</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:exclusiveGateway id="Gateway_14gtexw" name="Cancelled?" default="Flow_0i0it6y">
@@ -434,40 +413,9 @@
       <bpmn:outgoing>Flow_0i0it6y</bpmn:outgoing>
       <bpmn:outgoing>Flow_0e1jkbz</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:intermediateThrowEvent id="Event_10lfm8s" name="Initiate payment">
-      <bpmn:documentation>Sends the payment request to the external payment system (sandbox / simulated). Message contents: orderId, amount, currency, sandbox=true, splits (per-producer amounts and commission) and card = {cardholderName, cardNumber, expiryDate, cvv}. The card details go only to the payment provider: the output mapping clears paymentCard straight after sending, they are never passed to Store Order Details or the database, and only cardLast4 is kept. paymentAttempts is incremented for the retry limit.</bpmn:documentation>
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="submit-payment" retries="3" />
-        <zeebe:ioMapping>
-          <zeebe:input source="=orderId" target="orderId" />
-          <zeebe:input source="=commissionSummary.orderTotal" target="amount" />
-          <zeebe:input source="=currency" target="currency" />
-          <zeebe:input source="=paymentCard" target="card" />
-          <zeebe:input source="=true" target="sandbox" />
-          <zeebe:input source="=commissionSummary.producerPayouts" target="splits" />
-          <zeebe:output source="=null" target="paymentCard" />
-          <zeebe:output source="=if is defined(paymentAttempts) then paymentAttempts + 1 else 1" target="paymentAttempts" />
-        </zeebe:ioMapping>
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_0i0it6y</bpmn:incoming>
-      <bpmn:messageEventDefinition id="MessageEventDefinition_03qrmae" messageRef="Message_SubmitPayment" />
-    </bpmn:intermediateThrowEvent>
-    <bpmn:intermediateCatchEvent id="Event_1fr5wwa" name="Receive response">
-      <bpmn:documentation>Waits for the payment provider result, correlated on orderId. Message variables: orderId, paymentStatus (APPROVED | DECLINED | SERVICE_UNAVAILABLE), transactionId, declineReason. Output mapping: a missing paymentStatus becomes ERROR so the gateway always has a value to decide on.</bpmn:documentation>
-      <bpmn:extensionElements>
-        <zeebe:ioMapping>
-          <zeebe:output source="=if is defined(paymentStatus) then paymentStatus else &#34;ERROR&#34;" target="paymentStatus" />
-          <zeebe:output source="=if is defined(transactionId) then transactionId else null" target="transactionId" />
-          <zeebe:output source="=if is defined(declineReason) then declineReason else null" target="declineReason" />
-        </zeebe:ioMapping>
-      </bpmn:extensionElements>
-      <bpmn:outgoing>Flow_1kpu03i</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="MessageEventDefinition_0bslahy" messageRef="Message_PaymentResponse" />
-    </bpmn:intermediateCatchEvent>
-    <bpmn:exclusiveGateway id="Gateway_0xoezft" name="Payment result?" default="Flow_0lskahm">
+    <bpmn:exclusiveGateway id="Gateway_0xoezft" name="Payment approved?" default="Flow_0lskahm">
       <bpmn:incoming>Flow_1kpu03i</bpmn:incoming>
       <bpmn:outgoing>Flow_0voo50l</bpmn:outgoing>
-      <bpmn:outgoing>Flow_PaymentRetry</bpmn:outgoing>
       <bpmn:outgoing>Flow_0lskahm</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:exclusiveGateway id="Gateway_1ib9c7t">
@@ -525,14 +473,14 @@
           <zeebe:output source="=if is defined(errorMessage) then errorMessage else null" target="errorMessage" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_0voo50l</bpmn:incoming>
-      <bpmn:outgoing>Flow_14mp53l</bpmn:outgoing>
+      <bpmn:incoming>Flow_01jkuln</bpmn:incoming>
+      <bpmn:outgoing>Flow_0h42nma</bpmn:outgoing>
       <bpmn:dataOutputAssociation id="DataOutputAssociation_Orders">
         <bpmn:targetRef>DataStoreReference_Orders</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="Gateway_StoreOK" name="Order stored?" default="Flow_StoreNo">
-      <bpmn:incoming>Flow_14mp53l</bpmn:incoming>
+      <bpmn:incoming>Flow_0h42nma</bpmn:incoming>
       <bpmn:outgoing>Flow_StoreYes</bpmn:outgoing>
       <bpmn:outgoing>Flow_StoreNo</bpmn:outgoing>
     </bpmn:exclusiveGateway>
@@ -552,28 +500,9 @@
     </bpmn:endEvent>
     <bpmn:parallelGateway id="Gateway_0z3vkaw">
       <bpmn:incoming>Flow_StoreYes</bpmn:incoming>
-      <bpmn:outgoing>Flow_ToPayConfirm</bpmn:outgoing>
       <bpmn:outgoing>Flow_0zjykix</bpmn:outgoing>
+      <bpmn:outgoing>Flow_0c8de3i</bpmn:outgoing>
     </bpmn:parallelGateway>
-    <bpmn:userTask id="Activity_PaymentConfirm" name="Payment confirmation">
-      <bpmn:documentation>Form payment-confirmation-form. Tells the customer the payment has been confirmed: status, transaction reference, amount and card ending digits. The customer ticks paymentAcknowledged to continue (form output).</bpmn:documentation>
-      <bpmn:extensionElements>
-        <zeebe:userTask />
-        <zeebe:formDefinition formId="payment-confirmation-form" />
-        <zeebe:assignmentDefinition assignee="=customerId" />
-        <zeebe:ioMapping>
-          <zeebe:input source="=orderId" target="orderId" />
-          <zeebe:input source="=paymentStatus" target="paymentStatus" />
-          <zeebe:input source="=transactionId" target="transactionId" />
-          <zeebe:input source="=currency" target="currency" />
-          <zeebe:input source="=commissionSummary.orderTotal" target="orderTotal" />
-          <zeebe:input source="=if is defined(cardLast4) then cardLast4 else null" target="cardLast4" />
-          <zeebe:output source="=if is defined(paymentAcknowledged) then paymentAcknowledged else false" target="paymentAcknowledged" />
-        </zeebe:ioMapping>
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_ToPayConfirm</bpmn:incoming>
-      <bpmn:outgoing>Flow_PayConfirmToView</bpmn:outgoing>
-    </bpmn:userTask>
     <bpmn:userTask id="Activity_1fr2r5e" name="View payment and order details">
       <bpmn:documentation>Form order-summary-form. Customer sees the order confirmation page: orderId, transactionId, items, total and fulfilment details.</bpmn:documentation>
       <bpmn:extensionElements>
@@ -589,7 +518,7 @@
           <zeebe:input source="=fulfilmentChoice" target="fulfilmentChoice" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_PayConfirmToView</bpmn:incoming>
+      <bpmn:incoming>Flow_0c8de3i</bpmn:incoming>
       <bpmn:outgoing>Flow_0u4zyvh</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:serviceTask id="Task_SendConfirmation" name="Send Order Confirmation">
@@ -637,22 +566,21 @@
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT10M</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
-    <bpmn:sequenceFlow id="Flow_0ajodlc" sourceRef="Event_1qhiytk" targetRef="Task_RetrieveBasket" />
     <bpmn:sequenceFlow id="Flow_BasketToGateway" sourceRef="Task_RetrieveBasket" targetRef="Gateway_BasketOK" />
     <bpmn:sequenceFlow id="Flow_BasketYes" name="Yes" sourceRef="Gateway_BasketOK" targetRef="Task_CheckStock">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=basketStatus = "SUCCESS"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_BasketNo" name="No" sourceRef="Gateway_BasketOK" targetRef="EndEvent_SystemError" />
+    <bpmn:sequenceFlow id="Flow_BasketNo" name="No" sourceRef="Gateway_BasketOK" targetRef="Gateway_1kvinvs" />
     <bpmn:sequenceFlow id="Flow_07ah2xl" sourceRef="Task_CheckStock" targetRef="Gateway_StockCheckOK" />
     <bpmn:sequenceFlow id="Flow_StockCheckYes" name="Yes" sourceRef="Gateway_StockCheckOK" targetRef="Gateway_StockDecision">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=stockStatus = "SUCCESS"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_StockCheckNo" name="No" sourceRef="Gateway_StockCheckOK" targetRef="EndEvent_SystemError" />
+    <bpmn:sequenceFlow id="Flow_StockCheckNo" name="No" sourceRef="Gateway_StockCheckOK" targetRef="Gateway_1kvinvs" />
     <bpmn:sequenceFlow id="Flow_0yntuct" name="Yes" sourceRef="Gateway_StockDecision" targetRef="Gateway_1nedxa6">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=allInStock = true</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_0014g6w" name="No" sourceRef="Gateway_StockDecision" targetRef="EndEvent_OutOfStock" />
-    <bpmn:sequenceFlow id="Flow_ReservedNo" name="No" sourceRef="Gateway_ReservedOK" targetRef="EndEvent_SystemError" />
+    <bpmn:sequenceFlow id="Flow_ReservedNo" name="No" sourceRef="Gateway_ReservedOK" targetRef="Gateway_1kvinvs" />
     <bpmn:sequenceFlow id="Flow_0yy4sli" sourceRef="Gateway_1nedxa6" targetRef="Activity_1c6dr86" />
     <bpmn:sequenceFlow id="Flow_02qncwl" sourceRef="Gateway_1nedxa6" targetRef="Activity_1b9p2ih" />
     <bpmn:sequenceFlow id="Flow_07n2kqq" sourceRef="Activity_1c6dr86" targetRef="Gateway_1bsawo1" />
@@ -662,33 +590,95 @@
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=reserveStatus = "SUCCESS"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_0365h83" sourceRef="Activity_0mj5ry1" targetRef="Activity_1n1v73m" />
-    <bpmn:sequenceFlow id="Flow_PaymentRetry" name="Retry" sourceRef="Gateway_0xoezft" targetRef="Activity_1n1v73m">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=(paymentStatus = "DECLINED" or paymentStatus = "SERVICE_UNAVAILABLE") and paymentAttempts &lt; 3</bpmn:conditionExpression>
-    </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_1vs0fei" sourceRef="Activity_1n1v73m" targetRef="Gateway_14gtexw" />
     <bpmn:sequenceFlow id="Flow_0i0it6y" name="No" sourceRef="Gateway_14gtexw" targetRef="Event_10lfm8s" />
     <bpmn:sequenceFlow id="Flow_0e1jkbz" name="Yes" sourceRef="Gateway_14gtexw" targetRef="Gateway_1ib9c7t">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=decision = "cancel"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_1kpu03i" sourceRef="Event_1fr5wwa" targetRef="Gateway_0xoezft" />
-    <bpmn:sequenceFlow id="Flow_0voo50l" name="Approved" sourceRef="Gateway_0xoezft" targetRef="Task_StoreOrder">
+    <bpmn:sequenceFlow id="Flow_0voo50l" name="Yes" sourceRef="Gateway_0xoezft" targetRef="Activity_PaymentConfirm">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=paymentStatus = "APPROVED"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_0lskahm" name="Failed" sourceRef="Gateway_0xoezft" targetRef="Gateway_1ib9c7t" />
+    <bpmn:sequenceFlow id="Flow_0lskahm" name="No" sourceRef="Gateway_0xoezft" targetRef="Gateway_1ib9c7t" />
     <bpmn:sequenceFlow id="Flow_0htsbdk" sourceRef="Event_Timeout" targetRef="Gateway_1ib9c7t" />
     <bpmn:sequenceFlow id="Flow_1bz78kr" sourceRef="Gateway_1ib9c7t" targetRef="Activity_1qvr40h" />
     <bpmn:sequenceFlow id="Flow_0r1ci4d" sourceRef="Activity_1qvr40h" targetRef="Event_1ovmynn" />
-    <bpmn:sequenceFlow id="Flow_14mp53l" sourceRef="Task_StoreOrder" targetRef="Gateway_StoreOK" />
     <bpmn:sequenceFlow id="Flow_StoreYes" name="Yes" sourceRef="Gateway_StoreOK" targetRef="Gateway_0z3vkaw">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=storeStatus = "SUCCESS"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_StoreNo" name="No" sourceRef="Gateway_StoreOK" targetRef="EndEvent_StoreFailed" />
-    <bpmn:sequenceFlow id="Flow_ToPayConfirm" sourceRef="Gateway_0z3vkaw" targetRef="Activity_PaymentConfirm" />
     <bpmn:sequenceFlow id="Flow_0zjykix" sourceRef="Gateway_0z3vkaw" targetRef="Task_SendConfirmation" />
-    <bpmn:sequenceFlow id="Flow_PayConfirmToView" sourceRef="Activity_PaymentConfirm" targetRef="Activity_1fr2r5e" />
     <bpmn:sequenceFlow id="Flow_0u4zyvh" sourceRef="Activity_1fr2r5e" targetRef="Gateway_1v76hqf" />
     <bpmn:sequenceFlow id="Flow_0nf0bix" sourceRef="Task_SendConfirmation" targetRef="Gateway_1v76hqf" />
     <bpmn:sequenceFlow id="Flow_03p2wek" sourceRef="Gateway_1v76hqf" targetRef="EndEvent_OrderComplete" />
+    <bpmn:userTask id="Activity_PaymentConfirm" name="Payment confirmation">
+      <bpmn:documentation>Form payment-confirmation-form. Tells the customer the payment has been processed.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition formId="payment-confirmation-form" />
+        <zeebe:assignmentDefinition assignee="=customerId" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=orderId" target="orderId" />
+          <zeebe:input source="=paymentStatus" target="paymentStatus" />
+          <zeebe:input source="=transactionId" target="transactionId" />
+          <zeebe:input source="=currency" target="currency" />
+          <zeebe:input source="=orderTotal" target="orderTotal" />
+          <zeebe:input source="=cardLast4" target="cardLast4" />
+          <zeebe:output source="=if is defined(paymentAcknowledged) then paymentAcknowledged else false" target="paymentAcknowledged" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0voo50l</bpmn:incoming>
+      <bpmn:outgoing>Flow_01jkuln</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_0c8de3i" sourceRef="Gateway_0z3vkaw" targetRef="Activity_1fr2r5e" />
+    <bpmn:sequenceFlow id="Flow_01jkuln" sourceRef="Activity_PaymentConfirm" targetRef="Task_StoreOrder" />
+    <bpmn:sequenceFlow id="Flow_0h42nma" sourceRef="Task_StoreOrder" targetRef="Gateway_StoreOK" />
+    <bpmn:parallelGateway id="Gateway_1kvinvs">
+      <bpmn:incoming>Flow_ReservedNo</bpmn:incoming>
+      <bpmn:incoming>Flow_StockCheckNo</bpmn:incoming>
+      <bpmn:incoming>Flow_BasketNo</bpmn:incoming>
+      <bpmn:outgoing>Flow_13vh60a</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sequenceFlow id="Flow_13vh60a" sourceRef="Gateway_1kvinvs" targetRef="EndEvent_SystemError" />
+    <bpmn:endEvent id="EndEvent_SystemError" name="System error">
+      <bpmn:documentation>Reached when a task reports a status other than SUCCESS before payment (basket could not be read, stock check failed, or stock could not be reserved). Customer is told something went wrong and asked to try again; errorMessage carries the technical reason for support/logging.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify-customer-system-error" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=customerId" target="customerId" />
+          <zeebe:input source="=customerEmail" target="customerEmail" />
+          <zeebe:input source="=if is defined(errorMessage) then errorMessage else null" target="errorMessage" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_13vh60a</bpmn:incoming>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_SystemError" messageRef="Message_SystemErrorNotice" />
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="Event_1fr5wwa" name="Receive response">
+      <bpmn:documentation>Waits for the payment provider result, correlated on orderId. Message variables: orderId, paymentStatus (APPROVED | DECLINED | SERVICE_UNAVAILABLE), transactionId, declineReason. Output mapping: a missing paymentStatus becomes ERROR so the gateway always has a value to decide on.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=if is defined(paymentStatus) then paymentStatus else &#34;ERROR&#34;" target="paymentStatus" />
+          <zeebe:output source="=if is defined(transactionId) then transactionId else null" target="transactionId" />
+          <zeebe:output source="=if is defined(declineReason) then declineReason else null" target="declineReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1x61h5w</bpmn:incoming>
+      <bpmn:outgoing>Flow_1kpu03i</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_0bslahy" messageRef="Message_PaymentResponse" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateThrowEvent id="Event_10lfm8s" name="Initiate payment">
+      <bpmn:documentation>Sends the payment request to the external payment system (sandbox / simulated). Message contents: orderId, amount, currency, sandbox=true, splits (per-producer amounts and commission) and card = {cardholderName, cardNumber, expiryDate, cvv}. The card details go only to the payment provider: the output mapping clears paymentCard straight after sending, they are never passed to Store Order Details or the database, and only cardLast4 is kept. paymentAttempts is incremented for the retry limit.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=null" target="paymentCard" />
+          <zeebe:output source="=if is defined(paymentAttempts) then paymentAttempts + 1 else 1" target="paymentAttempts" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0i0it6y</bpmn:incoming>
+      <bpmn:outgoing>Flow_1x61h5w</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_0o97cpi" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:sequenceFlow id="Flow_1x61h5w" sourceRef="Event_10lfm8s" targetRef="Event_1fr5wwa" />
   </bpmn:process>
   <bpmn:process id="Process_0t5wapm" isExecutable="false">
     <bpmn:startEvent id="StartEvent_PaymentRequest" name="Payment request received">
@@ -704,10 +694,10 @@
   <bpmndi:BPMNDiagram id="BPMNDiagram_Process_MarketplaceCheckout">
     <bpmndi:BPMNPlane id="BPMNPlane_Process_MarketplaceCheckout" bpmnElement="Collaboration_0byg98s">
       <bpmndi:BPMNShape id="Participant_0u9dj7b_di" bpmnElement="Participant_0u9dj7b" isHorizontal="true">
-        <dc:Bounds x="150" y="250" width="3620" height="730" />
+        <dc:Bounds x="150" y="250" width="3620" height="780" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_0r56zmn_di" bpmnElement="Lane_0r56zmn" isHorizontal="true">
-        <dc:Bounds x="180" y="555" width="3590" height="425" />
+        <dc:Bounds x="180" y="555" width="3590" height="475" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_1popzac_di" bpmnElement="Lane_1popzac" isHorizontal="true">
@@ -773,12 +763,6 @@
           <dc:Bounds x="1121" y="385" width="58" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_1qhiytk_di" bpmnElement="Event_1qhiytk">
-        <dc:Bounds x="692" y="342" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="675" y="318" width="71" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Event_07sz16f_di" bpmnElement="Event_1h0ryb3">
         <dc:Bounds x="252" y="332" width="36" height="36" />
         <bpmndi:BPMNLabel>
@@ -824,12 +808,6 @@
           <dc:Bounds x="1833" y="882" width="48" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="EndEvent_SystemError_di" bpmnElement="EndEvent_SystemError">
-        <dc:Bounds x="1719" y="902" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="1705" y="942" width="64" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_1nedxa6_di" bpmnElement="Gateway_1nedxa6">
         <dc:Bounds x="1952" y="675" width="50" height="50" />
       </bpmndi:BPMNShape>
@@ -860,12 +838,6 @@
           <dc:Bounds x="2609" y="382" width="56" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_10lfm8s_di" bpmnElement="Event_10lfm8s">
-        <dc:Bounds x="2639" y="302" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2624" y="264.5" width="66" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Event_1fr5wwa_di" bpmnElement="Event_1fr5wwa">
         <dc:Bounds x="2817" y="682" width="36" height="36" />
         <bpmndi:BPMNLabel>
@@ -875,7 +847,7 @@
       <bpmndi:BPMNShape id="Gateway_0xoezft_di" bpmnElement="Gateway_0xoezft" isMarkerVisible="true">
         <dc:Bounds x="2922" y="675" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2867" y="640" width="76" height="27" />
+          <dc:Bounds x="2879" y="640" width="52" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_1ib9c7t_di" bpmnElement="Gateway_1ib9c7t" isMarkerVisible="true">
@@ -896,7 +868,7 @@
       <bpmndi:BPMNShape id="Gateway_StoreOK_di" bpmnElement="Gateway_StoreOK" isMarkerVisible="true">
         <dc:Bounds x="3162" y="675" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="3145" y="637" width="84" height="14" />
+          <dc:Bounds x="3145" y="651" width="84" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndEvent_StoreFailed_di" bpmnElement="EndEvent_StoreFailed">
@@ -907,9 +879,6 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_0z3vkaw_di" bpmnElement="Gateway_0z3vkaw">
         <dc:Bounds x="3262" y="675" width="50" height="50" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_PaymentConfirm_di" bpmnElement="Activity_PaymentConfirm">
-        <dc:Bounds x="3237" y="360" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_1fr2r5e_di" bpmnElement="Activity_1fr2r5e">
         <dc:Bounds x="3387" y="360" width="100" height="80" />
@@ -936,6 +905,24 @@
         <dc:Bounds x="3042" y="820" width="50" height="50" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="3030" y="877" width="74" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_PaymentConfirm_di" bpmnElement="Activity_PaymentConfirm">
+        <dc:Bounds x="3017" y="380" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1z12hm2_di" bpmnElement="Gateway_1kvinvs">
+        <dc:Bounds x="1712" y="865" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_SystemError_di" bpmnElement="EndEvent_SystemError">
+        <dc:Bounds x="1719" y="962" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1705" y="1002" width="64" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1f5flpd_di" bpmnElement="Event_10lfm8s">
+        <dc:Bounds x="2639" y="302" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2618" y="345" width="78" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Event_Timeout_di" bpmnElement="Event_Timeout">
@@ -1016,7 +1003,11 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0qotl72_di" bpmnElement="Flow_0qotl72">
         <di:waypoint x="825" y="360" />
-        <di:waypoint x="728" y="360" />
+        <di:waypoint x="710" y="360" />
+        <di:waypoint x="710" y="676" />
+        <di:waypoint x="1285" y="676" />
+        <di:waypoint x="1285" y="700" />
+        <di:waypoint x="1327" y="700" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="753" y="342" width="47" height="14" />
         </bpmndi:BPMNLabel>
@@ -1035,13 +1026,6 @@
         <di:waypoint x="395" y="408" />
         <di:waypoint x="395" y="350" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0ajodlc_di" bpmnElement="Flow_0ajodlc">
-        <di:waypoint x="710" y="378" />
-        <di:waypoint x="710" y="676" />
-        <di:waypoint x="1285" y="676" />
-        <di:waypoint x="1285" y="700" />
-        <di:waypoint x="1327" y="700" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_BasketToGateway_di" bpmnElement="Flow_BasketToGateway">
         <di:waypoint x="1427" y="700" />
         <di:waypoint x="1472" y="700" />
@@ -1055,10 +1039,10 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_BasketNo_di" bpmnElement="Flow_BasketNo">
         <di:waypoint x="1497" y="725" />
-        <di:waypoint x="1497" y="920" />
-        <di:waypoint x="1719" y="920" />
+        <di:waypoint x="1497" y="890" />
+        <di:waypoint x="1712" y="890" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1505" y="820" width="15" height="14" />
+          <dc:Bounds x="1505" y="804" width="15" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_07ah2xl_di" bpmnElement="Flow_07ah2xl">
@@ -1074,9 +1058,9 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_StockCheckNo_di" bpmnElement="Flow_StockCheckNo">
         <di:waypoint x="1737" y="725" />
-        <di:waypoint x="1737" y="902" />
+        <di:waypoint x="1737" y="865" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1745" y="800" width="15" height="14" />
+          <dc:Bounds x="1730" y="748" width="15" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0yntuct_di" bpmnElement="Flow_0yntuct">
@@ -1095,10 +1079,10 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ReservedNo_di" bpmnElement="Flow_ReservedNo">
         <di:waypoint x="2327" y="725" />
-        <di:waypoint x="2327" y="920" />
-        <di:waypoint x="1755" y="920" />
+        <di:waypoint x="2327" y="890" />
+        <di:waypoint x="1762" y="890" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2335" y="820" width="15" height="14" />
+          <dc:Bounds x="2335" y="804" width="15" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0yy4sli_di" bpmnElement="Flow_0yy4sli">
@@ -1136,15 +1120,6 @@
         <di:waypoint x="2422" y="660" />
         <di:waypoint x="2422" y="440" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_PaymentRetry_di" bpmnElement="Flow_PaymentRetry">
-        <di:waypoint x="2947" y="675" />
-        <di:waypoint x="2947" y="290" />
-        <di:waypoint x="2447" y="290" />
-        <di:waypoint x="2447" y="360" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2955" y="480" width="30" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_1vs0fei_di" bpmnElement="Flow_1vs0fei">
         <di:waypoint x="2497" y="400" />
         <di:waypoint x="2552" y="400" />
@@ -1170,9 +1145,11 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0voo50l_di" bpmnElement="Flow_0voo50l">
         <di:waypoint x="2972" y="700" />
-        <di:waypoint x="3017" y="700" />
+        <di:waypoint x="2990" y="700" />
+        <di:waypoint x="2990" y="420" />
+        <di:waypoint x="3017" y="420" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2975" y="682" width="45" height="27" />
+          <dc:Bounds x="2996" y="557" width="18" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0lskahm_di" bpmnElement="Flow_0lskahm">
@@ -1181,7 +1158,7 @@
         <di:waypoint x="2577" y="940" />
         <di:waypoint x="2577" y="885" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2955" y="800" width="35" height="14" />
+          <dc:Bounds x="2965" y="800" width="15" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0htsbdk_di" bpmnElement="Flow_0htsbdk">
@@ -1199,10 +1176,6 @@
         <di:waypoint x="2757" y="860" />
         <di:waypoint x="2817" y="860" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_14mp53l_di" bpmnElement="Flow_14mp53l">
-        <di:waypoint x="3117" y="700" />
-        <di:waypoint x="3162" y="700" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_StoreYes_di" bpmnElement="Flow_StoreYes">
         <di:waypoint x="3212" y="700" />
         <di:waypoint x="3262" y="700" />
@@ -1217,18 +1190,10 @@
           <dc:Bounds x="3195" y="780" width="15" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_ToPayConfirm_di" bpmnElement="Flow_ToPayConfirm">
-        <di:waypoint x="3287" y="675" />
-        <di:waypoint x="3287" y="440" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0zjykix_di" bpmnElement="Flow_0zjykix">
         <di:waypoint x="3287" y="725" />
         <di:waypoint x="3287" y="780" />
         <di:waypoint x="3347" y="780" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_PayConfirmToView_di" bpmnElement="Flow_PayConfirmToView">
-        <di:waypoint x="3337" y="400" />
-        <di:waypoint x="3387" y="400" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0u4zyvh_di" bpmnElement="Flow_0u4zyvh">
         <di:waypoint x="3487" y="400" />
@@ -1243,6 +1208,29 @@
       <bpmndi:BPMNEdge id="Flow_03p2wek_di" bpmnElement="Flow_03p2wek">
         <di:waypoint x="3612" y="700" />
         <di:waypoint x="3677" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0c8de3i_di" bpmnElement="Flow_0c8de3i">
+        <di:waypoint x="3287" y="675" />
+        <di:waypoint x="3287" y="400" />
+        <di:waypoint x="3387" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_01jkuln_di" bpmnElement="Flow_01jkuln">
+        <di:waypoint x="3067" y="460" />
+        <di:waypoint x="3067" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0h42nma_di" bpmnElement="Flow_0h42nma">
+        <di:waypoint x="3117" y="700" />
+        <di:waypoint x="3162" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13vh60a_di" bpmnElement="Flow_13vh60a">
+        <di:waypoint x="1737" y="915" />
+        <di:waypoint x="1737" y="962" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1x61h5w_di" bpmnElement="Flow_1x61h5w">
+        <di:waypoint x="2675" y="320" />
+        <di:waypoint x="2746" y="320" />
+        <di:waypoint x="2746" y="700" />
+        <di:waypoint x="2817" y="700" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="Participant_0x7plfr_di" bpmnElement="Participant_0x7plfr" isHorizontal="true">
         <dc:Bounds x="2497" y="10" width="420" height="190" />
@@ -1280,9 +1268,6 @@
         <di:waypoint x="2657" y="221" />
         <di:waypoint x="2577" y="221" />
         <di:waypoint x="2577" y="118" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2663" y="258" width="69" height="27" />
-        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_009rdxy_di" bpmnElement="Flow_009rdxy">
         <di:waypoint x="2835" y="118" />

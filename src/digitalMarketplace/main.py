@@ -1,0 +1,51 @@
+"""
+Entry point for the Camunda 8 job workers.
+
+Connects to a Camunda 8 cluster over its Orchestration Cluster REST API using
+environment-provided settings, then starts the order-process job workers.
+"""
+
+import asyncio
+import os
+
+from camunda_orchestration_sdk import CamundaAsyncClient
+
+from workers import register_workers
+
+
+def _required_environment_variable(*names: str) -> str:
+    for name in names:
+        value = os.environ.get(name)
+        if value:
+            return value
+    raise RuntimeError(f"Set one of these environment variables: {', '.join(names)}")
+
+
+async def main() -> None:
+    configuration = {
+        "CAMUNDA_REST_ADDRESS": _required_environment_variable(
+            "CAMUNDA_REST_ADDRESS",
+            "ZEEBE_REST_ADDRESS",
+        ),
+        "CAMUNDA_CLIENT_ID": _required_environment_variable(
+            "CAMUNDA_CLIENT_ID",
+            "ZEEBE_CLIENT_ID",
+        ),
+        "CAMUNDA_CLIENT_SECRET": _required_environment_variable(
+            "CAMUNDA_CLIENT_SECRET",
+            "ZEEBE_CLIENT_SECRET",
+        ),
+        "CAMUNDA_AUTH_STRATEGY": os.environ.get("CAMUNDA_AUTH_STRATEGY", "OAUTH"),
+    }
+
+    async with CamundaAsyncClient(
+        configuration=configuration
+    ) as client:
+        register_workers(client)
+
+        print("Job workers started. Waiting for jobs...\n")
+        await client.run_workers()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
