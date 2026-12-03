@@ -3,7 +3,7 @@ import logging
 import unittest
 from types import SimpleNamespace
 
-from workers import (
+from order_workers import (
     calculate_subtotal_per_producer,
     check_stock,
     notify_customer_out_of_stock,
