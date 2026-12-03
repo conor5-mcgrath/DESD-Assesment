@@ -58,6 +58,17 @@ uv run python --version
 uv run python -m django --version
 ```
 
+### Run code checks
+
+Run the Python lint checks and unit tests locally before pushing:
+
+```pwsh
+uv run ruff check src
+uv run python -m unittest discover -s src\digitalMarketplace -p "test_*.py" -v
+```
+
+GitHub Actions runs the same checks for every pushed commit and pull request.
+
 ### Run the development server
 
 Once the Django project has a `manage.py` file in this folder, start the server with:

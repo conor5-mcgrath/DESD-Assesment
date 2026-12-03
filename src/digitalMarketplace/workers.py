@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from uuid import uuid4
 
 from camunda_orchestration_sdk import (
@@ -13,7 +13,6 @@ from camunda_orchestration_sdk import (
     MessagePublicationRequestVariables,
     WorkerConfig,
 )
-
 
 DEMO_INVENTORY = {"P-100": 10, "P-200": 5}
 DEMO_BASKET: list[dict[str, object]] = [
