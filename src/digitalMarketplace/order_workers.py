@@ -1,4 +1,4 @@
-"""Demo job workers for the Digital Marketplace checkout BPMN."""
+"""Demo job workers for the Digital Marketplace order BPMN."""
 
 from __future__ import annotations
 

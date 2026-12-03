@@ -58,6 +58,21 @@ uv run python --version
 uv run python -m django --version
 ```
 
+### Run the Camunda workers
+
+The worker entry point is `src/digitalMarketplace/main.py`. Load the Camunda SaaS
+client environment variables in the same terminal, then run:
+
+```pwsh
+uv run python src/digitalMarketplace/main.py
+```
+
+It registers the order-process workers in `order_workers.py` and the delivery
+process workers in `delivery_workers.py`. Delivery-side database writes and
+customer notifications are currently simulated in worker memory; replace these
+demo implementations with the marketplace persistence and notification
+services before using them for real orders.
+
 ### Run the development server
 
 Once the Django project has a `manage.py` file in this folder, start the server with:
