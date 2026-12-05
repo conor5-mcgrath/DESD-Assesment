@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Web Modeler" exporterVersion="64767e4" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Web Modeler" exporterVersion="8e29e09" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
   <bpmn:collaboration id="Collaboration_1rldhlh">
     <bpmn:participant id="Participant_00naot8" name="Bristol Regional Food Network Marketplace" processRef="Process_0db3gqk" />
   </bpmn:collaboration>
@@ -162,7 +162,7 @@
     <bpmn:sequenceFlow id="Flow_15j1520" sourceRef="Activity_1w7fn74" targetRef="Activity_0fcbcex" />
     <bpmn:sequenceFlow id="Flow_1j1wd4n" sourceRef="Activity_0fcbcex" targetRef="Gateway_1piujwt" />
     <bpmn:sequenceFlow id="Flow_1bhvnnn" name="Yes" sourceRef="Gateway_1piujwt" targetRef="Activity_0s429r0">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">==addToBasket = true</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=addToBasket = true</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_0ex8wd3" sourceRef="Activity_0s429r0" targetRef="Event_1yf88q1" />
     <bpmn:sequenceFlow id="Flow_1ibkmsh" name="Yes" sourceRef="Gateway_0vj16he" targetRef="Gateway_0zrh1rt">
@@ -181,17 +181,17 @@
       <bpmn:outgoing>Flow_07ntlki</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:sequenceFlow id="Flow_0q0eog5" name="No" sourceRef="Gateway_1piujwt" targetRef="Gateway_0t7bi5w">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">==addToBasket = false</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=addToBasket = false</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_1y3nyj0" sourceRef="Activity_1322cis" targetRef="Gateway_0t7bi5w" />
     <bpmn:sequenceFlow id="Flow_07ntlki" sourceRef="Gateway_0t7bi5w" targetRef="Activity_1sp877t" />
     <bpmn:boundaryEvent id="Event_1ifrg79" attachedToRef="Activity_0rdbcu5">
       <bpmn:outgoing>Flow_0r7b0le</bpmn:outgoing>
-      <bpmn:errorEventDefinition id="ErrorEventDefinition_0yfuhj9" />
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_0yfuhj9" errorRef="Error_07fcu24" />
     </bpmn:boundaryEvent>
     <bpmn:boundaryEvent id="Event_1ik70d4" attachedToRef="Activity_0sse8xw">
       <bpmn:outgoing>Flow_133tl2m</bpmn:outgoing>
-      <bpmn:errorEventDefinition id="ErrorEventDefinition_1y2l0fp" />
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_1y2l0fp" errorRef="Error_1eqf4xx" />
     </bpmn:boundaryEvent>
     <bpmn:sequenceFlow id="Flow_0cnczkf" sourceRef="Activity_0uvtd8l" targetRef="Event_1iakblv" />
     <bpmn:sequenceFlow id="Flow_1p6tv61" sourceRef="Activity_1lp3q2b" targetRef="Activity_0sse8xw" />
@@ -233,6 +233,8 @@
     </bpmn:exclusiveGateway>
   </bpmn:process>
   <bpmn:message id="Message_2u1o3mp" name="ReturnToProductSearching" />
+  <bpmn:error id="Error_07fcu24" name="Search failed" errorCode="SEARCH_FAILED" />
+  <bpmn:error id="Error_1eqf4xx" name="Load failed" errorCode="LOAD_FAILED" />
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1rldhlh">
       <bpmndi:BPMNShape id="Participant_00naot8_di" bpmnElement="Participant_00naot8" isHorizontal="true">
