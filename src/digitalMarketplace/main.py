@@ -2,7 +2,7 @@
 Entry point for the Camunda 8 job workers.
 
 Connects to a Camunda 8 cluster over its Orchestration Cluster REST API using
-environment-provided settings, then starts the order and delivery job workers.
+environment-provided settings, then starts the order, delivery and product searching job workers.
 """
 
 import asyncio
@@ -11,6 +11,9 @@ import os
 from camunda_orchestration_sdk import CamundaAsyncClient
 from delivery_workers import register_workers as register_delivery_workers
 from order_workers import register_workers as register_order_workers
+from product_searching_workers import (
+    register_workers as register_product_searching_workers,
+)
 
 
 def _required_environment_variable(*names: str) -> str:
@@ -41,8 +44,9 @@ async def main() -> None:
     async with CamundaAsyncClient(configuration=configuration) as client:
         register_order_workers(client)
         register_delivery_workers(client)
+        register_product_searching_workers(client)
 
-        print("Order and delivery workers started. Waiting for jobs...\n")
+        print("Order, delivery and product searching workers started. Waiting for jobs...\n")
         await client.run_workers()
 
 
