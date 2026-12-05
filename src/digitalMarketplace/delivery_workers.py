@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from uuid import uuid4
 
 from camunda_orchestration_sdk import (
@@ -10,7 +10,6 @@ from camunda_orchestration_sdk import (
     ConnectedJobContext,
     WorkerConfig,
 )
-
 
 DELIVERY_ARRANGEMENTS: dict[str, dict[str, object]] = {}
 PRODUCER_FULFILMENTS: dict[str, list[dict[str, object]]] = {}

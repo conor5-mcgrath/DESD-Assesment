@@ -9,7 +9,6 @@ import asyncio
 import os
 
 from camunda_orchestration_sdk import CamundaAsyncClient
-
 from delivery_workers import register_workers as register_delivery_workers
 from order_workers import register_workers as register_order_workers
 
