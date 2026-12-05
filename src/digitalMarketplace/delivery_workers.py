@@ -54,9 +54,7 @@ async def record_final_arrangements(
         raise ValueError("arrangement must be an object")
     proposed_date = _required_string(arrangement, "proposedDate")
     address = variables.get("deliveryAddress")
-    if method == "DELIVERY" and (
-        not isinstance(address, str) or not address.strip()
-    ):
+    if method == "DELIVERY" and (not isinstance(address, str) or not address.strip()):
         raise ValueError("deliveryAddress is required for delivery")
 
     confirmation_reference = f"DEMO-ARR-{uuid4().hex[:12]}"
@@ -96,10 +94,10 @@ async def save_producer_statuses(
                 f"producerStatuses[{index}].status must be READY or UNABLE"
             )
         reason = value.get("reason")
-        if status == "UNABLE" and (
-            not isinstance(reason, str) or not reason.strip()
-        ):
-            raise ValueError(f"producerStatuses[{index}].reason is required when UNABLE")
+        if status == "UNABLE" and (not isinstance(reason, str) or not reason.strip()):
+            raise ValueError(
+                f"producerStatuses[{index}].reason is required when UNABLE"
+            )
         seen_producers.add(producer_id)
         saved_statuses.append(
             {"producerId": producer_id, "status": status, "reason": reason}

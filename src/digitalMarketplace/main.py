@@ -38,9 +38,7 @@ async def main() -> None:
         "CAMUNDA_AUTH_STRATEGY": os.environ.get("CAMUNDA_AUTH_STRATEGY", "OAUTH"),
     }
 
-    async with CamundaAsyncClient(
-        configuration=configuration
-    ) as client:
+    async with CamundaAsyncClient(configuration=configuration) as client:
         register_order_workers(client)
         register_delivery_workers(client)
 

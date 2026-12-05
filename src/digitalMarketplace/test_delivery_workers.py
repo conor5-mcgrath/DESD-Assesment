@@ -82,9 +82,7 @@ class DeliveryWorkerTests(unittest.TestCase):
 
         result = asyncio.run(issue_refund(job))
         message = asyncio.run(
-            notify_customer(
-                FakeJob({"orderId": "ORDER-1", "outcome": "PARTIAL"})
-            )
+            notify_customer(FakeJob({"orderId": "ORDER-1", "outcome": "PARTIAL"}))
         )
 
         self.assertEqual(result["refundAmount"], 4.13)

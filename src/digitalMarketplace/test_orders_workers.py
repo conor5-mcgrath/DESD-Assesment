@@ -101,7 +101,9 @@ class WorkerTests(unittest.TestCase):
         )
 
     def test_register_workers_uses_bpmn_job_types(self) -> None:
-        client = SimpleNamespace(create_job_worker=lambda **kwargs: registrations.append(kwargs))
+        client = SimpleNamespace(
+            create_job_worker=lambda **kwargs: registrations.append(kwargs)
+        )
         registrations: list[dict[str, object]] = []
 
         register_workers(client)

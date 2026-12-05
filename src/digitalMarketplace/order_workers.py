@@ -56,9 +56,7 @@ async def _publish_demo_message(
             correlation_key=correlation_key,
             message_id=f"demo:{name}:{job.job_key}",
             time_to_live=60_000,
-            variables=MessagePublicationRequestVariables.from_dict(
-                message_variables
-            ),
+            variables=MessagePublicationRequestVariables.from_dict(message_variables),
         )
     )
 
@@ -88,7 +86,9 @@ def _amount(value: object, field: str) -> Decimal:
     return amount
 
 
-def _basket(variables: dict[str, object], name: str = "basket") -> list[dict[str, object]]:
+def _basket(
+    variables: dict[str, object], name: str = "basket"
+) -> list[dict[str, object]]:
     value = variables.get(name)
     if value is None:
         value = variables.get(name.lower())
