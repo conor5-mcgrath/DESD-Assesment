@@ -63,7 +63,7 @@ class ProductSearchingWorkerTests(unittest.TestCase):
             with self.assertRaises(JobError) as context:
                 asyncio.run(search_products(FakeJob({"searchTerm": "bread"})))
 
-        self.assertEqual(context.exception.error_code, "SEARCHFAILED")
+        self.assertEqual(context.exception.error_code, "SEARCH_FAILED")
 
     def test_backend_failure_in_category_load_throws_loadfailed(self) -> None:
         with patch(
@@ -73,7 +73,7 @@ class ProductSearchingWorkerTests(unittest.TestCase):
             with self.assertRaises(JobError) as context:
                 asyncio.run(load_products_by_category(FakeJob({"category": "dairy"})))
 
-        self.assertEqual(context.exception.error_code, "LOADFAILED")
+        self.assertEqual(context.exception.error_code, "LOAD_FAILED")
 
     def test_adding_the_same_product_twice_increases_quantity(self) -> None:
         details = asyncio.run(

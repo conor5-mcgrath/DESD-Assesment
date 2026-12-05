@@ -76,8 +76,8 @@ DEMO_BASKET: list[dict[str, object]] = []
 # Error codes that the BPMN error boundary events listen for. They are only
 # thrown for technical failures (e.g. the product backend is down), never for
 # customer input such as an empty search term.
-SEARCH_FAILED = "SEARCHFAILED"
-LOAD_FAILED = "LOADFAILED"
+SEARCH_FAILED = "SEARCH_FAILED"
+LOAD_FAILED = "LOAD_FAILED"
 
 
 def _variables(job: ConnectedJobContext) -> dict[str, object]:
