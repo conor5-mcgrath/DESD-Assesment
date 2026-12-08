@@ -11,10 +11,7 @@ from camunda_orchestration_sdk import (
     WorkerConfig,
 )
 
-DELIVERY_ARRANGEMENTS: dict[str, dict[str, object]] = {}
-PRODUCER_FULFILMENTS: dict[str, list[dict[str, object]]] = {}
-DELIVERY_REFUNDS: dict[str, dict[str, object]] = {}
-DELIVERY_ORDER_STATUSES: dict[str, str] = {}
+from database import connect
 
 
 def _variables(job: ConnectedJobContext) -> dict[str, object]:
@@ -57,15 +54,31 @@ async def record_final_arrangements(
     if method == "DELIVERY" and (not isinstance(address, str) or not address.strip()):
         raise ValueError("deliveryAddress is required for delivery")
 
-    confirmation_reference = f"DEMO-ARR-{uuid4().hex[:12]}"
-    DELIVERY_ARRANGEMENTS[order_id] = {
-        "fulfilmentMethod": method,
-        "confirmedDate": proposed_date,
-        "deliveryAddress": address if method == "DELIVERY" else None,
-        "deliveryInstructions": variables.get("deliveryInstructions"),
-        "confirmationReference": confirmation_reference,
-    }
-    job.log.info(f"Demo delivery arrangement recorded for {order_id}")
+    confirmation_reference = f"ARR-{uuid4().hex[:12]}"
+    with connect() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            """
+            INSERT INTO delivery_arrangements
+                (order_id, method, confirmed_date, address, instructions,
+                 confirmation_reference)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            ON CONFLICT (order_id) DO UPDATE
+               SET method = EXCLUDED.method,
+                   confirmed_date = EXCLUDED.confirmed_date,
+                   address = EXCLUDED.address,
+                   instructions = EXCLUDED.instructions,
+                   confirmation_reference = EXCLUDED.confirmation_reference
+            """,
+            (
+                order_id,
+                method,
+                proposed_date,
+                address if method == "DELIVERY" else None,
+                variables.get("deliveryInstructions"),
+                confirmation_reference,
+            ),
+        )
+    job.log.info(f"Delivery arrangement recorded for {order_id}")
     return {"confirmationReference": confirmation_reference}
 
 
@@ -103,8 +116,21 @@ async def save_producer_statuses(
             {"producerId": producer_id, "status": status, "reason": reason}
         )
 
-    PRODUCER_FULFILMENTS[order_id] = saved_statuses
-    job.log.info(f"Demo producer fulfilment statuses saved for {order_id}")
+    with connect() as connection, connection.cursor() as cursor:
+        for status in saved_statuses:
+            cursor.execute(
+                """
+                INSERT INTO producer_fulfilments
+                    (order_id, producer_id, status, reason)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (order_id, producer_id) DO UPDATE
+                   SET status = EXCLUDED.status,
+                       reason = EXCLUDED.reason,
+                       updated_at = now()
+                """,
+                (order_id, status["producerId"], status["status"], status["reason"]),
+            )
+    job.log.info(f"Producer fulfilment statuses saved for {order_id}")
     return {"producerStatusesSaved": True}
 
 
@@ -112,13 +138,33 @@ async def issue_refund(job: ConnectedJobContext) -> dict[str, object]:
     variables = _variables(job)
     order_id = _required_string(variables, "orderId")
     refund_amount = _amount(variables.get("refundAmount"), "refundAmount")
-    refund_reference = f"DEMO-REF-{uuid4().hex[:12]}"
-
-    DELIVERY_REFUNDS[order_id] = {
-        "refundAmount": float(refund_amount),
-        "refundReference": refund_reference,
-    }
-    job.log.info(f"Demo refund of {refund_amount} recorded for {order_id}")
+    refund_reference = f"REF-{uuid4().hex[:12]}"
+    with connect() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            """
+            INSERT INTO refunds (order_id, amount, refund_reference)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (order_id) DO UPDATE
+               SET amount = EXCLUDED.amount,
+                   refund_reference = EXCLUDED.refund_reference
+            """,
+            (order_id, refund_amount, refund_reference),
+        )
+        cursor.execute(
+            """
+            SELECT COUNT(*) FILTER (WHERE status = 'READY')
+              FROM producer_fulfilments
+             WHERE order_id = %s
+            """,
+            (order_id,),
+        )
+        ready_producers = cursor.fetchone()[0]
+        outcome = "PARTIAL" if ready_producers else "CANCELLED"
+        cursor.execute(
+            "UPDATE orders SET status = %s WHERE order_id = %s",
+            (outcome, order_id),
+        )
+    job.log.info(f"Refund of {refund_amount} recorded for {order_id}")
     return {
         "refundAmount": float(refund_amount),
         "refundReference": refund_reference,
@@ -133,11 +179,27 @@ async def notify_customer(job: ConnectedJobContext) -> dict[str, object]:
         raise ValueError("outcome must be READY, PARTIAL, or CANCELLED")
 
     message = f"Order {order_id} delivery outcome: {outcome}."
-    refund = DELIVERY_REFUNDS.get(order_id)
-    if refund is not None:
-        message += f" Refund: {refund['refundAmount']:.2f}."
-
-    DELIVERY_ORDER_STATUSES[order_id] = outcome
+    with connect() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT amount FROM refunds WHERE order_id = %s",
+            (order_id,),
+        )
+        refund = cursor.fetchone()
+        if refund is not None:
+            message += f" Refund: {refund[0]:.2f}."
+        cursor.execute(
+            """
+            INSERT INTO notifications (order_id, outcome, message)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (order_id, outcome) DO UPDATE
+               SET message = EXCLUDED.message, sent_at = now()
+            """,
+            (order_id, outcome, message),
+        )
+        cursor.execute(
+            "UPDATE orders SET status = %s WHERE order_id = %s",
+            (outcome, order_id),
+        )
     job.log.info(f"Demo customer notification: {message}")
     return {"statusMessage": message}
 

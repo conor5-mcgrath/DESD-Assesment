@@ -77,11 +77,43 @@ client environment variables in the same terminal, then run:
 uv run python src/digitalMarketplace/main.py
 ```
 
-It registers the order-process workers in `order_workers.py` and the delivery
-process workers in `delivery_workers.py`. Delivery-side database writes and
-customer notifications are currently simulated in worker memory; replace these
-demo implementations with the marketplace persistence and notification
-services before using them for real orders.
+Start the local PostgreSQL database manually from the repository root before
+running the workers:
+
+```pwsh
+docker compose -f .github/workflows/docker-compose.yml up -d --wait
+```
+
+Compose binds PostgreSQL to localhost only. On the first start, it creates the
+`orders` database and runs `src/Database/01_schema.sql` followed by
+`src/Database/02_seed.sql`. Initialization scripts run only when the database
+volume is empty; subsequent starts retain the existing database data. By
+default, Compose publishes PostgreSQL on localhost port 5433. Set
+`DATABASE_URL` in the same terminal before running the workers, using the
+`POSTGRES_*` values configured in the Compose file. Keep the URL in local
+environment configuration rather than committing it. The order and delivery
+workers then read and persist baskets, inventory, reservations, orders,
+fulfilment, refunds, and notifications in PostgreSQL.
+
+If Compose reports that port 5432 is unavailable, set a free host port (for
+example, 5433) before starting the database. PostgreSQL still listens on port
+5432 inside the container:
+
+```pwsh
+$env:POSTGRES_PORT = "5433"
+docker compose -f .github/workflows/docker-compose.yml up -d --wait
+$env:DATABASE_URL = "postgresql://marketplace:marketplace_dev@localhost:5433/orders"
+```
+
+Keep both environment variables set in the same terminal where you run the
+workers. If port 5433 is also unavailable, choose another free host port and
+use it in both `POSTGRES_PORT` and `DATABASE_URL`.
+
+Stop PostgreSQL without removing its data with:
+
+```pwsh
+docker compose -f .github/workflows/docker-compose.yml down
+```
 
 ### Run the development server
 

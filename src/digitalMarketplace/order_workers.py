@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
-from uuid import uuid4
 
+import psycopg
 from camunda_orchestration_sdk import (
     CamundaAsyncClient,
     ConnectedJobContext,
@@ -14,25 +13,7 @@ from camunda_orchestration_sdk import (
     WorkerConfig,
 )
 
-DEMO_INVENTORY = {"P-100": 10, "P-200": 5}
-DEMO_BASKET: list[dict[str, object]] = [
-    {
-        "productId": "P-100",
-        "productName": "Heritage tomatoes",
-        "producerId": "PROD-7",
-        "quantity": 3,
-        "unitPrice": 2.5,
-    },
-    {
-        "productId": "P-200",
-        "productName": "Sourdough loaf",
-        "producerId": "PROD-9",
-        "quantity": 1,
-        "unitPrice": 4.0,
-    },
-]
-DEMO_RESERVATIONS: dict[str, dict[str, object]] = {}
-DEMO_ORDERS: dict[str, dict[str, object]] = {}
+from database import connect
 
 
 def _variables(job: ConnectedJobContext) -> dict[str, object]:
@@ -134,9 +115,26 @@ def _basket(
 async def check_stock_availability(job: ConnectedJobContext) -> dict[str, object]:
     variables = _variables(job)
     item_id = _required_string(variables, "ItemID")
-    stock = DEMO_INVENTORY.get(item_id, 0)
-    job.log.info(f"Demo stock check for {item_id}: {stock}")
-    return {"itemStock": stock, "inSeason": True}
+    with connect() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT quantity_on_hand,
+                   CASE
+                     WHEN season_start <= season_end
+                       THEN EXTRACT(MONTH FROM CURRENT_DATE)
+                            BETWEEN season_start AND season_end
+                     ELSE EXTRACT(MONTH FROM CURRENT_DATE) >= season_start
+                       OR EXTRACT(MONTH FROM CURRENT_DATE) <= season_end
+                   END
+              FROM inventory
+             WHERE product_id = %s
+            """,
+            (item_id,),
+        )
+        result = cursor.fetchone()
+    stock, in_season = result if result is not None else (0, False)
+    job.log.info(f"Stock check for {item_id}: {stock}")
+    return {"itemStock": stock, "inSeason": in_season}
 
 
 async def remove_and_notify(job: ConnectedJobContext) -> dict[str, object]:
@@ -193,10 +191,44 @@ async def return_to_product_searching(job: ConnectedJobContext) -> dict[str, obj
 
 
 async def retrieve_basket(job: ConnectedJobContext) -> dict[str, object]:
-    job.log.info("Demo: returned the seeded basket instead of querying SQL")
+    variables = _variables(job)
+    customer_id = _required_string(variables, "customerId")
+    try:
+        with connect() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT i.product_id, i.product_name, i.producer_id,
+                       bi.quantity, i.unit_price
+                  FROM baskets AS b
+                  JOIN basket_items AS bi ON bi.basket_id = b.basket_id
+                  JOIN inventory AS i ON i.product_id = bi.product_id
+                 WHERE b.customer_id = %s AND b.status = 'ACTIVE'
+                 ORDER BY i.producer_id, i.product_id
+                """,
+                (customer_id,),
+            )
+            basket = [
+                {
+                    "productId": product_id,
+                    "productName": product_name,
+                    "producerId": producer_id,
+                    "quantity": quantity,
+                    "unitPrice": float(unit_price),
+                }
+                for product_id, product_name, producer_id, quantity, unit_price
+                in cursor.fetchall()
+            ]
+    except (psycopg.Error, RuntimeError):
+        job.log.exception(f"Database error retrieving basket for {customer_id}")
+        return {
+            "basket": None,
+            "basketStatus": "ERROR",
+            "errorMessage": "Unable to retrieve basket from the database",
+        }
+    job.log.info(f"Retrieved {len(basket)} basket lines for {customer_id}")
     return {
-        "basket": deepcopy(DEMO_BASKET),
-        "basketStatus": "SUCCESS",
+        "basket": basket,
+        "basketStatus": "SUCCESS" if basket else "EMPTY",
         "errorMessage": None,
     }
 
@@ -206,18 +238,24 @@ async def check_stock(job: ConnectedJobContext) -> dict[str, object]:
     basket = _basket(variables)
     stock_results: list[dict[str, object]] = []
 
-    for line in basket:
-        product_id = _required_string(line, "productId")
-        requested = _quantity(line.get("quantity"), "quantity")
-        available = DEMO_INVENTORY.get(product_id, 0)
-        stock_results.append(
-            {
-                "productId": product_id,
-                "requestedQty": requested,
-                "availableQty": available,
-                "available": available >= requested,
-            }
-        )
+    with connect() as connection, connection.cursor() as cursor:
+        for line in basket:
+            product_id = _required_string(line, "productId")
+            requested = _quantity(line.get("quantity"), "quantity")
+            cursor.execute(
+                "SELECT quantity_on_hand FROM inventory WHERE product_id = %s",
+                (product_id,),
+            )
+            result = cursor.fetchone()
+            available = result[0] if result is not None else 0
+            stock_results.append(
+                {
+                    "productId": product_id,
+                    "requestedQty": requested,
+                    "availableQty": available,
+                    "available": available >= requested,
+                }
+            )
 
     all_in_stock = all(item["available"] for item in stock_results)
     return {
@@ -250,25 +288,75 @@ async def notify_customer_out_of_stock(
 async def reserve_stock(job: ConnectedJobContext) -> dict[str, object]:
     variables = _variables(job)
     basket = _basket(variables)
-    for line in basket:
-        product_id = _required_string(line, "productId")
-        requested = _quantity(line.get("quantity"), "quantity")
-        if DEMO_INVENTORY.get(product_id, 0) < requested:
-            return {
-                "reservationId": None,
-                "orderId": None,
-                "reserveStatus": "ERROR",
-                "errorMessage": f"Insufficient demo stock for {product_id}",
-            }
+    if not basket:
+        return {
+            "reservationId": None,
+            "orderId": None,
+            "reserveStatus": "ERROR",
+            "errorMessage": "Cannot reserve stock for an empty basket",
+        }
+    customer_id = _required_string(variables, "customerId")
+    reserved_lines: list[tuple[str, int, str, str, Decimal]] = []
+    with connect() as connection, connection.cursor() as cursor:
+        for line in basket:
+            product_id = _required_string(line, "productId")
+            requested = _quantity(line.get("quantity"), "quantity")
+            cursor.execute(
+                """
+                SELECT producer_id, product_name, unit_price, quantity_on_hand
+                  FROM inventory
+                 WHERE product_id = %s
+                 FOR UPDATE
+                """,
+                (product_id,),
+            )
+            product = cursor.fetchone()
+            available = product[3] if product is not None else 0
+            if product is None or available < requested:
+                return {
+                    "reservationId": None,
+                    "orderId": None,
+                    "reserveStatus": "ERROR",
+                    "errorMessage": f"Insufficient stock for {product_id}",
+                }
+            producer_id, product_name, unit_price, _ = product
+            reserved_lines.append(
+                (product_id, requested, producer_id, product_name, unit_price)
+            )
 
-    reservation_id = f"DEMO-RES-{uuid4().hex[:12]}"
-    order_id = f"DEMO-ORD-{uuid4().hex[:12]}"
-    DEMO_RESERVATIONS[reservation_id] = {
-        "orderId": order_id,
-        "basket": basket,
-        "status": "HELD",
-    }
-    job.log.info(f"Demo stock reservation created for {order_id}")
+        cursor.execute(
+            "INSERT INTO orders (customer_id) VALUES (%s) RETURNING order_id",
+            (customer_id,),
+        )
+        order_id = cursor.fetchone()[0]
+        cursor.execute("SELECT 'RES-' || nextval('reservation_seq')")
+        reservation_id = cursor.fetchone()[0]
+        for product_id, requested, producer_id, product_name, unit_price in reserved_lines:
+            cursor.execute(
+                """
+                UPDATE inventory
+                   SET quantity_on_hand = quantity_on_hand - %s
+                 WHERE product_id = %s
+                """,
+                (requested, product_id),
+            )
+            cursor.execute(
+                """
+                INSERT INTO order_items
+                    (order_id, product_id, producer_id, product_name, quantity, unit_price)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                """,
+                (order_id, product_id, producer_id, product_name, requested, unit_price),
+            )
+            cursor.execute(
+                """
+                INSERT INTO stock_reservations
+                    (reservation_id, order_id, product_id, quantity)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (reservation_id, order_id, product_id, requested),
+            )
+    job.log.info(f"Stock reservation created for {order_id}")
     return {
         "reservationId": reservation_id,
         "orderId": order_id,
@@ -280,19 +368,51 @@ async def reserve_stock(job: ConnectedJobContext) -> dict[str, object]:
 async def release_stock(job: ConnectedJobContext) -> dict[str, object]:
     variables = _variables(job)
     reservation_id = variables.get("reservationId")
-    reservation = (
-        DEMO_RESERVATIONS.get(reservation_id)
-        if isinstance(reservation_id, str)
-        else None
-    )
-    if reservation is None:
+    if not isinstance(reservation_id, str) or not reservation_id:
         return {
             "releaseStatus": "ERROR",
-            "releaseError": "Demo reservation was not found in this worker process",
+            "releaseError": "reservationId is required",
         }
 
-    reservation["status"] = "RELEASED"
-    job.log.info(f"Demo reservation {reservation_id} released")
+    with connect() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT order_id, product_id, quantity
+              FROM stock_reservations
+             WHERE reservation_id = %s AND status = 'ACTIVE'
+             FOR UPDATE
+            """,
+            (reservation_id,),
+        )
+        reservations = cursor.fetchall()
+        if not reservations:
+            return {
+                "releaseStatus": "ERROR",
+                "releaseError": "Active reservation was not found",
+            }
+        for _, product_id, quantity in reservations:
+            cursor.execute(
+                """
+                UPDATE inventory
+                   SET quantity_on_hand = quantity_on_hand + %s
+                 WHERE product_id = %s
+                """,
+                (quantity, product_id),
+            )
+        order_ids = {order_id for order_id, _, _ in reservations}
+        cursor.execute(
+            """
+            UPDATE stock_reservations
+               SET status = 'RELEASED'
+             WHERE reservation_id = %s AND status = 'ACTIVE'
+            """,
+            (reservation_id,),
+        )
+        cursor.execute(
+            "UPDATE orders SET status = 'CANCELLED' WHERE order_id = ANY(%s)",
+            (list(order_ids),),
+        )
+    job.log.info(f"Stock reservation {reservation_id} released")
     return {"releaseStatus": "SUCCESS", "releaseError": None}
 
 
@@ -328,23 +448,122 @@ async def store_order(job: ConnectedJobContext) -> dict[str, object]:
             "errorMessage": "orderId and reservationId are required",
         }
 
-    reservation = DEMO_RESERVATIONS.get(reservation_id)
-    if reservation is None or reservation.get("orderId") != order_id:
+    commission_summary = variables.get("commissionSummary")
+    if not isinstance(commission_summary, dict):
+        commission_summary = {}
+    producer_payouts = commission_summary.get("producerPayouts", [])
+    if not isinstance(producer_payouts, list):
         return {
             "storeStatus": "ERROR",
-            "errorMessage": "Demo reservation was not found for this order",
+            "errorMessage": "commissionSummary.producerPayouts must be a list",
         }
+    validated_payouts: list[tuple[str, Decimal, Decimal, Decimal]] = []
+    for payout in producer_payouts:
+        if not isinstance(payout, dict):
+            return {
+                "storeStatus": "ERROR",
+                "errorMessage": "Producer payout entries must be objects",
+            }
+        validated_payouts.append(
+            (
+                _required_string(payout, "producerId"),
+                _amount(payout.get("grossAmount"), "grossAmount"),
+                _amount(payout.get("commission"), "commission"),
+                _amount(payout.get("payoutAmount"), "payoutAmount"),
+            )
+        )
+    commission_total = _amount(
+        commission_summary.get("totalCommission", 0), "totalCommission"
+    )
+    order_total = (
+        _amount(commission_summary.get("orderTotal"), "orderTotal")
+        if commission_summary.get("orderTotal") is not None
+        else None
+    )
 
-    DEMO_ORDERS[order_id] = {
-        "basket": _basket(variables),
-        "commissionSummary": variables.get("commissionSummary"),
-        "fulfilmentChoice": variables.get("fulfilmentChoice"),
-        "deliveryAddress": variables.get("deliveryAddress"),
-        "transactionId": variables.get("transactionId"),
-        "cardLast4": variables.get("cardLast4"),
-    }
-    reservation["status"] = "CONSUMED"
-    job.log.info(f"Demo order {order_id} stored in worker memory")
+    with connect() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT 1
+              FROM stock_reservations
+             WHERE reservation_id = %s AND order_id = %s AND status = 'ACTIVE'
+             LIMIT 1
+             FOR UPDATE
+            """,
+            (reservation_id, order_id),
+        )
+        if cursor.fetchone() is None:
+            return {
+                "storeStatus": "ERROR",
+                "errorMessage": "Active reservation was not found for this order",
+            }
+        cursor.execute(
+            """
+            UPDATE orders
+               SET status = 'CONFIRMED',
+                   transaction_id = %s,
+                   fulfilment_choice = %s,
+                   delivery_address = %s,
+                   commission_total = %s,
+                   order_total = COALESCE(
+                       %s,
+                       (SELECT SUM(quantity * unit_price)
+                          FROM order_items WHERE order_id = %s),
+                       0
+                   )
+             WHERE order_id = %s
+            """,
+            (
+                variables.get("transactionId"),
+                (
+                    variables.get("fulfilmentChoice").upper()
+                    if isinstance(variables.get("fulfilmentChoice"), str)
+                    else None
+                ),
+                variables.get("deliveryAddress"),
+                commission_total,
+                order_total,
+                order_id,
+                order_id,
+            ),
+        )
+        if cursor.rowcount == 0:
+            return {
+                "storeStatus": "ERROR",
+                "errorMessage": "Order was not found",
+            }
+        for producer_id, gross_amount, commission, payout_amount in validated_payouts:
+            cursor.execute(
+                """
+                INSERT INTO producer_orders
+                    (order_id, producer_id, gross_amount, commission, payout_amount)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (order_id, producer_id) DO UPDATE
+                   SET gross_amount = EXCLUDED.gross_amount,
+                       commission = EXCLUDED.commission,
+                       payout_amount = EXCLUDED.payout_amount
+                """,
+                (
+                    order_id,
+                    producer_id,
+                    gross_amount,
+                    commission,
+                    payout_amount,
+                ),
+            )
+        cursor.execute(
+            """
+            UPDATE stock_reservations
+               SET status = 'CONSUMED'
+             WHERE reservation_id = %s AND order_id = %s AND status = 'ACTIVE'
+            """,
+            (reservation_id, order_id),
+        )
+        cursor.execute(
+            "UPDATE baskets SET status = 'CHECKED_OUT' WHERE customer_id = %s AND status = 'ACTIVE'",
+            (variables.get("customerId"),),
+        )
+    job.log.info(f"Order {order_id} stored in PostgreSQL")
     return {"storeStatus": "SUCCESS", "errorMessage": None}
 
 

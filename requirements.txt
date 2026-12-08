@@ -3,3 +3,4 @@ Django==6.1.1
 sqlparse==0.6.0
 tzdata==2026.4
 camunda-orchestration-sdk>=9.0.0,<10.0.0
+psycopg[binary]>=3.2,<4
