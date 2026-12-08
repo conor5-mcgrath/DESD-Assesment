@@ -14,6 +14,9 @@ from order_workers import register_workers as register_order_workers
 from product_searching_workers import (
     register_workers as register_product_searching_workers,
 )
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 def _required_environment_variable(*names: str) -> str:
