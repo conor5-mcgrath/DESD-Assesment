@@ -12,54 +12,38 @@
       "text": "# The following item from your basket is unavailable in the selected quantity:",
       "type": "text",
       "layout": {
-        "row": "Row_1wv78ix",
+        "row": "Row_heading",
         "columns": null
       },
-      "id": "Field_13hbq23"
+      "id": "Field_heading"
     },
     {
-      "type": "table",
+      "text": "= \"Item: **\" + string(ItemName) + \"**\\n\\nAvailable quantity: **\" + string(ItemStock) + \"**\\n\\nSelected quantity: **\" + string(SelectedQuantity) + \"**\"",
+      "type": "text",
       "layout": {
-        "row": "Row_1i0fhus",
+        "row": "Row_item_details",
         "columns": null
       },
-      "label": "Table",
-      "dataSource": "=Field_030gcsl",
-      "rowCount": 10,
-      "id": "Field_030gcsl",
-      "columns": [
-        {
-          "label": "Item",
-          "key": "itemName"
-        },
-        {
-          "label": "Available Quantity",
-          "key": "itemStock"
-        },
-        {
-          "label": "Selected Quantity",
-          "key": "quantity"
-        }
-      ]
+      "id": "Field_item_details"
     },
     {
       "text": "# Please adjust the selected quantity accordingly:",
       "type": "text",
       "layout": {
-        "row": "Row_0kv6hai",
+        "row": "Row_adjust",
         "columns": null
       },
-      "id": "Field_139ux6d"
+      "id": "Field_adjust"
     },
     {
       "label": "Quantity",
       "type": "number",
+      "key": "quantity",
       "layout": {
-        "row": "Row_180crol",
+        "row": "Row_quantity",
         "columns": null
       },
-      "id": "Field_0ylrw0o",
-      "key": "number_obzlnn",
+      "id": "Field_quantity",
       "validate": {
         "required": true,
         "min": "0"
@@ -71,10 +55,10 @@
       "action": "submit",
       "type": "button",
       "layout": {
-        "row": "Row_09oy2o3",
+        "row": "Row_submit",
         "columns": null
       },
-      "id": "Field_1kwlo2t"
+      "id": "Field_submit"
     }
   ],
   "type": "default"

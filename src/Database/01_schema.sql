@@ -70,7 +70,7 @@ CREATE TABLE stock_reservations (
     product_id     text NOT NULL REFERENCES inventory,
     quantity       integer NOT NULL CHECK (quantity > 0),
     status         text NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','CONSUMED','RELEASED')),
-    expires_at     timestamptz NOT NULL DEFAULT now() + interval '45 minutes',
+    expires_at     timestamptz NOT NULL DEFAULT now() + interval '10 minutes',
     PRIMARY KEY (reservation_id, product_id)
 );
 CREATE TABLE delivery_arrangements (

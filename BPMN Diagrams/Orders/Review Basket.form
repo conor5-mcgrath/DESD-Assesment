@@ -12,29 +12,29 @@
       "text": "# Basket:",
       "type": "text",
       "layout": {
-        "row": "Row_0ssz62y",
+        "row": "Row_basket",
         "columns": null
       },
-      "id": "Field_04jr7fs"
+      "id": "Field_basket"
     },
     {
       "type": "table",
+      "label": "",
+      "dataSource": "=Basket",
+      "rowCount": 10,
       "layout": {
-        "row": "Row_0c0277e",
+        "row": "Row_basket_table",
         "columns": null
       },
-      "label": "",
-      "dataSource": "=Field_01v04w4",
-      "rowCount": 10,
-      "id": "Field_01v04w4",
+      "id": "Field_basket_table",
       "columns": [
         {
           "label": "Item",
-          "key": "itemName"
+          "key": "productName"
         },
         {
           "label": "Price",
-          "key": "itemPrice"
+          "key": "unitPrice"
         },
         {
           "label": "Quantity",
@@ -42,68 +42,51 @@
         },
         {
           "label": "Producer",
-          "key": "itemProducer"
+          "key": "producerId"
         }
       ]
     },
     {
-      "text": "# Producer Subtotals:",
+      "text": "# Total: £{{Subtotal}}",
       "type": "text",
       "layout": {
-        "row": "Row_101kmfl",
+        "row": "Row_total",
         "columns": null
       },
-      "id": "Field_1xhwkvy"
+      "id": "Field_total"
     },
     {
-      "type": "table",
+      "label": "What do you want to do?",
+      "type": "radio",
+      "key": "customerChoice",
       "layout": {
-        "row": "Row_0bq5ii1",
+        "row": "Row_choice",
         "columns": null
       },
-      "label": "",
-      "dataSource": "=Field_1cd2p36",
-      "rowCount": 10,
-      "id": "Field_1cd2p36",
-      "columns": [
+      "id": "Field_customer_choice",
+      "values": [
         {
-          "label": "Producer",
-          "key": "producer"
+          "label": "Continue shopping",
+          "value": "continue"
         },
         {
-          "label": "Subtotal",
-          "key": "producerSubtotal"
+          "label": "Checkout",
+          "value": "checkout"
         }
-      ]
+      ],
+      "validate": {
+        "required": true
+      }
     },
     {
-      "text": "# Total: £{{total}}",
-      "type": "text",
-      "layout": {
-        "row": "Row_0mu7rua",
-        "columns": null
-      },
-      "id": "Field_0eu6j8a"
-    },
-    {
-      "label": "Return",
+      "label": "Submit",
       "action": "submit",
       "type": "button",
       "layout": {
-        "row": "Row_0o3nmtw",
+        "row": "Row_submit",
         "columns": null
       },
-      "id": "Field_14qdziy"
-    },
-    {
-      "label": "Checkout",
-      "action": "submit",
-      "type": "button",
-      "layout": {
-        "row": "Row_0o3nmtw",
-        "columns": 14
-      },
-      "id": "Field_0ld2h1s"
+      "id": "Field_submit"
     }
   ],
   "generated": true,
