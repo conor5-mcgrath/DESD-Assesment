@@ -10,10 +10,17 @@ from camunda_orchestration_sdk import (
     ConnectedJobContext,
     MessagePublicationRequest,
     MessagePublicationRequestVariables,
+    ProcessCreationById,
     WorkerConfig,
 )
 
+from camunda_orchestration_sdk.errors import ConflictError, UnexpectedStatus
+
 from database import connect
+
+# The Delivery BPMN starts when the OrderPaid message is published.
+ORDER_PAID_MESSAGE = "OrderPaid"
+PRODUCT_SEARCHING_PROCESS_ID = "Process_0db3gqk"
 
 
 def _variables(job: ConnectedJobContext) -> dict[str, object]:
@@ -40,6 +47,77 @@ async def _publish_demo_message(
             variables=MessagePublicationRequestVariables.from_dict(message_variables),
         )
     )
+
+
+def _load_paid_order(order_id: str) -> dict[str, object]:
+    """Build the delivery process start variables from the stored order."""
+    with connect() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT o.customer_id, c.name, c.email, o.order_total,
+                   o.fulfilment_choice, o.delivery_address
+              FROM orders AS o
+              JOIN customers AS c ON c.customer_id = o.customer_id
+             WHERE o.order_id = %s AND o.status = 'CONFIRMED'
+            """,
+            (order_id,),
+        )
+        order = cursor.fetchone()
+        if order is None:
+            raise ValueError(f"Confirmed order not found: {order_id}")
+        cursor.execute(
+            """
+            SELECT product_name, quantity, unit_price, producer_id
+              FROM order_items
+             WHERE order_id = %s
+             ORDER BY producer_id, product_id
+            """,
+            (order_id,),
+        )
+        items = [
+            {
+                "name": name,
+                "quantity": quantity,
+                "price": float(price),
+                "producerId": producer_id,
+            }
+            for name, quantity, price, producer_id in cursor.fetchall()
+        ]
+    if not items:
+        raise ValueError(f"Order has no items: {order_id}")
+
+    customer_id, name, email, total, method, address = order
+    return {
+        "orderId": order_id,
+        "customerId": customer_id,
+        "customerName": name,
+        "customerEmail": email,
+        "orderTotal": float(total),
+        "orderItems": items,
+        "fulfilmentMethod": method,
+        "deliveryAddress": address,
+    }
+
+
+async def _publish_order_paid(job: ConnectedJobContext, order_id: str) -> None:
+    """Publish the confirmed order to Delivery's OrderPaid message start event."""
+    message = MessagePublicationRequest(
+        name=ORDER_PAID_MESSAGE,
+        correlation_key=order_id,
+        message_id=f"{ORDER_PAID_MESSAGE}:{order_id}",
+        time_to_live=3_600_000,
+        variables=MessagePublicationRequestVariables.from_dict(
+            _load_paid_order(order_id)
+        ),
+    )
+    try:
+        await job.client.publish_message(data=message)
+    except UnexpectedStatus as error:
+        # A duplicate publication is an idempotent retry; other failures must
+        # propagate so Camunda retries the job rather than losing the handoff.
+        if error.status_code != 409:
+            raise
+        job.log.info(f"{ORDER_PAID_MESSAGE} already published for {order_id}")
 
 
 def _required_string(variables: dict[str, object], name: str) -> str:
@@ -180,13 +258,26 @@ async def calculate_subtotal_per_producer(
 async def return_to_product_searching(job: ConnectedJobContext) -> dict[str, object]:
     variables = _variables(job)
     customer_id = _required_string(variables, "customerId")
+    # Keep the BPMN message contract intact for any deployed message consumer.
     await _publish_demo_message(
         job,
         "ReturnToProductSearching",
         "customerId",
         {"customerId": customer_id},
     )
-    job.log.info("Demo: returned to product searching")
+    # The supplied product-searching BPMN declares this message but has no
+    # message start/catch event. Start its executable process explicitly.
+    try:
+        await job.client.create_process_instance(
+            data=ProcessCreationById(
+                process_definition_id=PRODUCT_SEARCHING_PROCESS_ID,
+                variables={"customerId": customer_id},
+                business_id=f"return-to-search:{job.job_key}",
+            )
+        )
+    except ConflictError:
+        job.log.info(f"Product-searching process already started for {customer_id}")
+    job.log.info("Returned to product searching")
     return {"returnedToSearch": True}
 
 
@@ -386,6 +477,13 @@ async def release_stock(job: ConnectedJobContext) -> dict[str, object]:
         )
         reservations = cursor.fetchall()
         if not reservations:
+            cursor.execute(
+                "SELECT 1 FROM stock_reservations WHERE reservation_id = %s AND status = 'RELEASED'",
+                (reservation_id,),
+            )
+            if cursor.fetchone() is not None:
+                job.log.info(f"Stock reservation {reservation_id} was already released")
+                return {"releaseStatus": "SUCCESS", "releaseError": None}
             return {
                 "releaseStatus": "ERROR",
                 "releaseError": "Active reservation was not found",
@@ -484,15 +582,26 @@ async def store_order(job: ConnectedJobContext) -> dict[str, object]:
     with connect() as connection, connection.cursor() as cursor:
         cursor.execute(
             """
-            SELECT 1
-              FROM stock_reservations
-             WHERE reservation_id = %s AND order_id = %s AND status = 'ACTIVE'
+            SELECT sr.status, o.status
+              FROM stock_reservations AS sr
+              JOIN orders AS o ON o.order_id = sr.order_id
+             WHERE sr.reservation_id = %s AND sr.order_id = %s
              LIMIT 1
-             FOR UPDATE
+             FOR UPDATE OF sr, o
             """,
             (reservation_id, order_id),
         )
-        if cursor.fetchone() is None:
+        reservation = cursor.fetchone()
+        if reservation is None:
+            return {
+                "storeStatus": "ERROR",
+                "errorMessage": "Active reservation or order was not found",
+            }
+        reservation_status, order_status = reservation
+        if reservation_status == "CONSUMED" and order_status == "CONFIRMED":
+            job.log.info(f"Order {order_id} was already stored")
+            return {"storeStatus": "SUCCESS", "errorMessage": None}
+        if reservation_status != "ACTIVE":
             return {
                 "storeStatus": "ERROR",
                 "errorMessage": "Active reservation was not found for this order",
@@ -613,6 +722,7 @@ async def notify_producers(job: ConnectedJobContext) -> dict[str, object]:
         },
     )
     job.log.info(f"Demo: recorded producer notification for {order_id}")
+    await _publish_order_paid(job, order_id)
     return {"producersNotified": True}
 
 
@@ -642,6 +752,27 @@ async def payment_request(job: ConnectedJobContext) -> dict[str, object]:
     attempts = _quantity(attempts_value, "paymentAttempts") if attempts_value else 1
     transaction_id = f"DEMO-{order_id}-{attempts}"
 
+    commission_summary = variables.get("commissionSummary")
+    splits = (
+        commission_summary.get("producerPayouts")
+        if isinstance(commission_summary, dict)
+        else None
+    )
+    await _publish_demo_message(
+        job,
+        "SubmitPayment",
+        "orderId",
+        {
+            "orderId": order_id,
+            "amount": variables.get("orderTotal"),
+            "currency": variables.get("currency") or "GBP",
+            "sandbox": True,
+            "splits": splits,
+            "card": variables.get("paymentCard"),
+        },
+    )
+    # This worker is the local demo payment adapter: the payment-provider
+    # diagram is non-executable, so publish its response to the order catch event.
     await _publish_demo_message(
         job,
         "PaymentResponse",
@@ -653,7 +784,7 @@ async def payment_request(job: ConnectedJobContext) -> dict[str, object]:
             "declineReason": None,
         },
     )
-    job.log.info(f"Demo payment response published for {order_id}")
+    job.log.info(f"Demo payment request and response published for {order_id}")
     return {"paymentRequestSent": True}
 
 

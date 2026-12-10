@@ -3,75 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from copy import deepcopy
 
 from camunda_orchestration_sdk import (
     CamundaAsyncClient,
     ConnectedJobContext,
     JobError,
+    MessagePublicationRequest,
+    MessagePublicationRequestVariables,
     WorkerConfig,
 )
 
-DEMO_PRODUCTS: list[dict[str, object]] = [
-    {
-        "productId": "P-100",
-        "productName": "Heritage tomatoes",
-        "producerId": "PROD-7",
-        "category": "vegetables",
-        "unitPrice": 2.5,
-    },
-    {
-        "productId": "P-101",
-        "productName": "Carrots",
-        "producerId": "PROD-7",
-        "category": "vegetables",
-        "unitPrice": 1.2,
-    },
-    {
-        "productId": "P-200",
-        "productName": "Sourdough loaf",
-        "producerId": "PROD-9",
-        "category": "bakery",
-        "unitPrice": 4.0,
-    },
-    {
-        "productId": "P-201",
-        "productName": "Bread rolls",
-        "producerId": "PROD-9",
-        "category": "bakery",
-        "unitPrice": 2.2,
-    },
-    {
-        "productId": "P-300",
-        "productName": "Farm milk",
-        "producerId": "PROD-4",
-        "category": "dairy",
-        "unitPrice": 1.6,
-    },
-    {
-        "productId": "P-301",
-        "productName": "Cheddar",
-        "producerId": "PROD-4",
-        "category": "dairy",
-        "unitPrice": 5.5,
-    },
-    {
-        "productId": "P-400",
-        "productName": "Strawberry jam",
-        "producerId": "PROD-2",
-        "category": "preserves",
-        "unitPrice": 3.8,
-    },
-    {
-        "productId": "P-500",
-        "productName": "Pumpkin",
-        "producerId": "PROD-7",
-        "category": "seasonal",
-        "unitPrice": 3.0,
-    },
-]
-DEMO_CATEGORIES = {"vegetables", "dairy", "bakery", "preserves", "seasonal"}
-DEMO_BASKET: list[dict[str, object]] = []
+from database import connect
+
+# Starts the order process (message start event "Product added to basket").
+PRODUCT_ADDED_MESSAGE = "ProductAddedToBasket"
 
 # Error codes that the BPMN error boundary events listen for. They are only
 # thrown for technical failures (e.g. the product backend is down), never for
@@ -91,9 +36,32 @@ def _required_string(variables: dict[str, object], name: str) -> str:
     return value.strip()
 
 
+def _catalogue() -> list[dict[str, object]]:
+    """Read the catalogue from the same inventory table that checkout uses."""
+    with connect() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT product_id, product_name, producer_id, category, unit_price
+              FROM inventory
+             ORDER BY product_id
+            """
+        )
+        return [
+            {
+                "productId": product_id,
+                "productName": product_name,
+                "producerId": producer_id,
+                "category": category.casefold(),
+                "unitPrice": float(unit_price),
+            }
+            for product_id, product_name, producer_id, category, unit_price
+            in cursor.fetchall()
+        ]
+
+
 def _find_product(name: str) -> dict[str, object] | None:
     wanted = name.casefold()
-    for product in DEMO_PRODUCTS:
+    for product in _catalogue():
         if str(product["productName"]).casefold() == wanted:
             return product
     return None
@@ -102,8 +70,7 @@ def _find_product(name: str) -> dict[str, object] | None:
 def _query_products(
     matches: Callable[[dict[str, object]], bool],
 ) -> list[dict[str, object]]:
-    """Stand-in for the product database query (replace with the real backend)."""
-    return [deepcopy(product) for product in DEMO_PRODUCTS if matches(product)]
+    return [product for product in _catalogue() if matches(product)]
 
 
 async def search_products(job: ConnectedJobContext) -> dict[str, object]:
@@ -128,7 +95,7 @@ async def search_products(job: ConnectedJobContext) -> dict[str, object]:
 async def load_products_by_category(job: ConnectedJobContext) -> dict[str, object]:
     variables = _variables(job)
     category = str(variables.get("category") or "").strip().casefold()
-    if category not in DEMO_CATEGORIES:
+    if not category:
         # Customer input problem, not a technical failure: return an empty list.
         return {"products": [], "resultsFound": False}
 
@@ -146,6 +113,8 @@ async def display_product_list(job: ConnectedJobContext) -> dict[str, object]:
     products = variables.get("products")
     if not isinstance(products, list):
         raise ValueError("products must be a list")
+    if any(not isinstance(item, dict) for item in products):
+        raise ValueError("products entries must be objects")
     names = ", ".join(str(item.get("productName")) for item in products)
     job.log.info(f"Demo: displaying {len(products)} product(s): {names}")
     return {"productListDisplayed": True}
@@ -164,34 +133,90 @@ async def show_product_details(job: ConnectedJobContext) -> dict[str, object]:
     if product is None:
         raise ValueError(f"Product not found: {product_name}")
     job.log.info(f"Demo: showing details for {product_name}")
-    return {"selectedProduct": deepcopy(product)}
+    return {"selectedProduct": product}
+
+
+def _save_to_basket(
+    cursor: object, customer_id: str, product_id: object, quantity: int
+) -> int:
+    """Add to the customer's active basket and return the line's new quantity."""
+    cursor.execute(
+        """
+        INSERT INTO baskets (customer_id) VALUES (%s)
+        ON CONFLICT (customer_id) WHERE status = 'ACTIVE'
+        DO UPDATE SET customer_id = EXCLUDED.customer_id
+        RETURNING basket_id
+        """,
+        (customer_id,),
+    )
+    basket_id = cursor.fetchone()[0]
+    cursor.execute(
+        """
+        INSERT INTO basket_items (basket_id, product_id, quantity)
+        VALUES (%s, %s, %s)
+        ON CONFLICT (basket_id, product_id)
+        DO UPDATE SET quantity = basket_items.quantity + EXCLUDED.quantity
+        RETURNING quantity
+        """,
+        (basket_id, product_id, quantity),
+    )
+    return cursor.fetchone()[0]
 
 
 async def add_product_to_basket(job: ConnectedJobContext) -> dict[str, object]:
     variables = _variables(job)
-    product = variables.get("selectedProduct")
-    if not isinstance(product, dict):
-        name = _required_string(variables, "productName")
-        product = _find_product(name)
-        if product is None:
-            raise ValueError(f"Product not found: {name}")
-
-    for line in DEMO_BASKET:
-        if line["productId"] == product["productId"]:
-            line["quantity"] = int(str(line["quantity"])) + 1
-            break
+    customer_id = _required_string(variables, "customerId")
+    selected = variables.get("selectedProduct")
+    if isinstance(selected, dict):
+        name = _required_string(selected, "productName")
     else:
-        DEMO_BASKET.append(
-            {
-                "productId": product["productId"],
-                "productName": product["productName"],
-                "producerId": product["producerId"],
-                "quantity": 1,
-                "unitPrice": product["unitPrice"],
-            }
+        name = _required_string(variables, "productName")
+    # Always re-read, so price and producer are never taken from process data.
+    product = _find_product(name)
+    if product is None:
+        raise ValueError(f"Product not found: {name}")
+    quantity = variables.get("quantity")
+    if quantity is None:
+        quantity = 1
+    if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
+        raise ValueError("quantity must be a positive integer")
+
+    # A failed publish raises inside the transaction, which rolls the basket back.
+    with connect() as connection, connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT email FROM customers WHERE customer_id = %s", (customer_id,)
         )
-    job.log.info(f"Demo: added {product['productName']} to the basket")
-    return {"basket": deepcopy(DEMO_BASKET), "addedToBasket": True}
+        customer = cursor.fetchone()
+        if customer is None:
+            raise ValueError(f"Customer not found: {customer_id}")
+        line_quantity = _save_to_basket(
+            cursor, customer_id, product["productId"], quantity
+        )
+        message_variables = {
+            "customerId": customer_id,
+            "customerEmail": customer[0],
+            "currency": variables.get("currency") or "GBP",
+            "itemID": product["productId"],
+            "itemName": product["productName"],
+            "itemPrice": product["unitPrice"],
+            "itemProducer": product["producerId"],
+            "quantity": line_quantity,
+            # The order process's stock gateway compares against this name.
+            "SelectedQuantity": line_quantity,
+        }
+        await job.client.publish_message(
+            data=MessagePublicationRequest(
+                name=PRODUCT_ADDED_MESSAGE,
+                correlation_key=customer_id,
+                message_id=f"{PRODUCT_ADDED_MESSAGE}:{job.job_key}",
+                time_to_live=60_000,
+                variables=MessagePublicationRequestVariables.from_dict(
+                    message_variables
+                ),
+            )
+        )
+    job.log.info(f"Added {quantity} x {product['productName']} for {customer_id}")
+    return {"addedToBasket": True}
 
 
 async def show_error_message(job: ConnectedJobContext) -> dict[str, object]:

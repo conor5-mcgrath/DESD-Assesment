@@ -46,7 +46,7 @@ class FakeConnection:
         return None
 
 
-class FakeJob:
+class Job:
     def __init__(self, variables: dict[str, object]) -> None:
         self.variables = SimpleNamespace(to_dict=lambda: variables)
         self.log = logging.getLogger("test-delivery-workers")
@@ -56,7 +56,7 @@ class DeliveryWorkerTests(unittest.TestCase):
     def test_record_arrangement_returns_reference_and_keeps_collection_address_empty(
         self,
     ) -> None:
-        job = FakeJob(
+        job = Job(
             {
                 "orderId": "ORDER-1",
                 "fulfilmentMethod": "COLLECTION",
@@ -76,7 +76,7 @@ class DeliveryWorkerTests(unittest.TestCase):
         self.assertIsNone(cursor.executed[0][1][3])
 
     def test_save_statuses_rejects_unable_without_a_reason(self) -> None:
-        job = FakeJob(
+        job = Job(
             {
                 "orderId": "ORDER-1",
                 "producerStatuses": [
@@ -89,7 +89,7 @@ class DeliveryWorkerTests(unittest.TestCase):
             asyncio.run(save_producer_statuses(job))
 
     def test_save_statuses_records_each_producer(self) -> None:
-        job = FakeJob(
+        job = Job(
             {
                 "orderId": "ORDER-1",
                 "producerStatuses": [
@@ -116,7 +116,7 @@ class DeliveryWorkerTests(unittest.TestCase):
         )
 
     def test_refund_is_rounded_and_notification_includes_amount(self) -> None:
-        job = FakeJob({"orderId": "ORDER-1", "refundAmount": 4.125})
+        job = Job({"orderId": "ORDER-1", "refundAmount": 4.125})
 
         cursor = FakeCursor(
             one_results=[(1,), (Decimal("4.13"),)]
@@ -130,7 +130,7 @@ class DeliveryWorkerTests(unittest.TestCase):
         ):
             message = asyncio.run(
                 notify_customer(
-                    FakeJob({"orderId": "ORDER-1", "outcome": "PARTIAL"})
+                    Job({"orderId": "ORDER-1", "outcome": "PARTIAL"})
                 )
             )
 
@@ -158,6 +158,94 @@ class DeliveryWorkerTests(unittest.TestCase):
                 "notify-customer",
             },
         )
+
+
+class DeliveryErrorHandlingTests(unittest.TestCase):
+    ARRANGEMENT = {
+        "orderId": "O1",
+        "fulfilmentMethod": "DELIVERY",
+        "arrangement": {"proposedDate": "2026-12-20"},
+        "deliveryAddress": "1 Road",
+    }
+
+    def assert_rejected(self, worker, variables, message) -> None:
+        """The worker must raise before it opens a database connection."""
+        with patch("delivery_workers.connect") as connect:
+            with self.assertRaisesRegex(ValueError, message):
+                asyncio.run(worker(Job(variables)))
+        connect.assert_not_called()
+
+    def test_arrangement_validation(self) -> None:
+        for change, message in (
+            ({"orderId": ""}, "orderId"),
+            ({"fulfilmentMethod": "DRONE"}, "DELIVERY or COLLECTION"),
+            ({"arrangement": None}, "arrangement must be an object"),
+            ({"arrangement": {}}, "proposedDate"),
+            ({"deliveryAddress": " "}, "deliveryAddress is required"),
+        ):
+            with self.subTest(change=change):
+                self.assert_rejected(
+                    record_final_arrangements,
+                    {**self.ARRANGEMENT, **change},
+                    message,
+                )
+
+    def test_producer_status_validation(self) -> None:
+        ready = {"producerId": "P1", "status": "READY"}
+        for statuses, message in (
+            (None, "non-empty list"),
+            ([], "non-empty list"),
+            (["x"], "must be an object"),
+            ([{"status": "READY"}], "producerId"),
+            ([ready, ready], "duplicate producer"),
+            ([{"producerId": "P1", "status": "MAYBE"}], "READY or UNABLE"),
+        ):
+            with self.subTest(statuses=statuses):
+                self.assert_rejected(
+                    save_producer_statuses,
+                    {"orderId": "O1", "producerStatuses": statuses},
+                    message,
+                )
+
+    def test_refund_amount_validation(self) -> None:
+        for amount in (None, True, "abc", -1, "Infinity"):
+            with self.subTest(amount=amount):
+                self.assert_rejected(
+                    issue_refund,
+                    {"orderId": "O1", "refundAmount": amount},
+                    "refundAmount",
+                )
+
+    def test_notify_rejects_unknown_outcome(self) -> None:
+        self.assert_rejected(
+            notify_customer, {"orderId": "O1", "outcome": "LOST"}, "outcome"
+        )
+
+    def test_refund_cancels_order_when_no_producer_is_ready(self) -> None:
+        cursor = FakeCursor(one_results=[(0,)])
+        with patch("delivery_workers.connect", return_value=FakeConnection(cursor)):
+            asyncio.run(issue_refund(Job({"orderId": "O1", "refundAmount": 5})))
+        self.assertEqual(cursor.executed[2][1], ("CANCELLED", "O1"))
+
+    def test_database_failure_is_raised_so_the_job_can_retry(self) -> None:
+        cases = (
+            (record_final_arrangements, self.ARRANGEMENT),
+            (
+                save_producer_statuses,
+                {
+                    "orderId": "O1",
+                    "producerStatuses": [{"producerId": "P1", "status": "READY"}],
+                },
+            ),
+            (issue_refund, {"orderId": "O1", "refundAmount": 1}),
+            (notify_customer, {"orderId": "O1", "outcome": "READY"}),
+        )
+        for worker, variables in cases:
+            with self.subTest(worker=worker.__name__), patch(
+                "delivery_workers.connect", side_effect=ConnectionError("down")
+            ):
+                with self.assertRaises(ConnectionError):
+                    asyncio.run(worker(Job(variables)))
 
 
 if __name__ == "__main__":
